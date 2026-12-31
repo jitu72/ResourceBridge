@@ -193,7 +193,7 @@ function changedCount(result) {
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'same-origin',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
 };
 function jsonResponse(data, status, extraHeaders) {
@@ -207,7 +207,7 @@ function htmlResponse(html) {
     status: 200,
     headers: Object.assign({
       'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     }, SECURITY_HEADERS),
   });
 }
@@ -1228,7 +1228,7 @@ export async function handleRequest(req, env) {
     if (path === '/app' || path === '/app/') return htmlResponse(APP_HTML);
     if (path === '/docs' || path === '/docs/') return htmlResponse(DOCS_HTML);
     if (path === '/assets/app.js') {
-      return new Response(APP_JS, { status: 200, headers: Object.assign({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }, SECURITY_HEADERS) });
+      return new Response(APP_JS, { status: 200, headers: Object.assign({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }, SECURITY_HEADERS) });
     }
     if (path === '/assets/styles.css') {
       return new Response(STYLES_CSS, { status: 200, headers: Object.assign({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }, SECURITY_HEADERS) });
