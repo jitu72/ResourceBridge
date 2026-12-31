@@ -9,7 +9,7 @@ availability, authorizes users, or creates bookings.
 ResourceBridge applies deterministic matching to database records. Geographic
 distance uses the Haversine straight-line formula and contributes up to 15
 proximity points after the existing explainable score. Results outside the
-selected radius are excluded. OpenStreetMap tiles are loaded only when the map
+selected radius are excluded. OpenFreeMap tiles are loaded only when the map
 is used and attribution is displayed. Tile failure leaves list discovery
 usable.
 
