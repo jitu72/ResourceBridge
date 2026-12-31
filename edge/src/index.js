@@ -116,7 +116,7 @@ const DEMO_PROTECTED_EMAILS = new Set([
   'requester@resourcebridge.demo', 'requester2@resourcebridge.demo',
 ]);
 const DEMO_RESOURCE_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-const ORG_TYPES = ['school', 'college', 'university', 'ngo', 'community_centre', 'youth_club', 'clinic', 'library', 'other'];
+const ORG_TYPES = ['school', 'college', 'university', 'polytechnic', 'ngo', 'business', 'community_centre', 'youth_club', 'clinic', 'library', 'other'];
 
 // All money is BDT poisha (100 poisha = BDT 1): *_bdt_poisha / *_poisha fields.
 function pickIntField(body, fields, fallback, min, max) {

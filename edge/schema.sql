@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS organizations (
   owner_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name             TEXT NOT NULL,
   org_type         TEXT NOT NULL DEFAULT 'other'
-                   CHECK (org_type IN ('school','college','university','ngo','community_centre','youth_club','clinic','library','other')),
+                   CHECK (org_type IN ('school','college','university','polytechnic','ngo','business','community_centre','youth_club','clinic','library','other')),
   district         TEXT NOT NULL DEFAULT '',
   description      TEXT NOT NULL DEFAULT '',
   shared_objectives TEXT NOT NULL DEFAULT '',
