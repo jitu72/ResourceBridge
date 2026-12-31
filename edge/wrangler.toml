@@ -1,0 +1,23 @@
+# ResourceBridge Edge — Cloudflare Worker + D1 (free-tier oriented)
+# Deploy (requires your own Cloudflare account; not run by this repo's tests):
+#   npx wrangler d1 create resourcebridge-edge-db
+#   # copy the printed database_id into the d1_databases block below
+#   npx wrangler d1 execute resourcebridge-edge-db --file=schema.sql
+#   npx wrangler d1 execute resourcebridge-edge-db --file=seed.sql
+#   npx wrangler deploy
+# Local dev: npx wrangler dev   (after `wrangler d1 execute --local ...` for schema/seed)
+
+name = "resourcebridge-edge"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Free-tier D1: 5 GB storage, Workers free plan allows 100k requests/day.
+# No paid services, no KV, no queues, no third-party APIs are used.
+[[d1_databases]]
+binding = "DB"
+database_name = "resourcebridge-edge-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Public demo mode banner flag consumed by /api/health only.
+APP_ENV = "production"

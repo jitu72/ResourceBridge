@@ -1,0 +1,570 @@
+// Page templates for ResourceBridge Edge.
+// Original vanilla HTML/CSS/JS. No frameworks, no CDN assets.
+// The Worker serves CSS/JS from /assets/* so a strict CSP (script-src 'self') works.
+
+export const STYLES_CSS = `
+:root{
+  --bg:#f7f9fb; --card:#ffffff; --ink:#12212e; --muted:#44586a; --brand:#0b5e4b; --brand2:#0b4f8a;
+  --line:#c9d6e2; --warn:#8a5a00; --danger:#9b1c1c; --focus:#ffbf47; --radius:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--brand2)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:-9999px;top:0;background:#000;color:#fff;padding:.6rem 1rem;z-index:20}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--brand);color:#fff}
+header.site .bar,footer.site .bar,main{max-width:1100px;margin:0 auto;padding:0 1rem}
+header.site .bar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;padding-top:.7rem;padding-bottom:.7rem}
+.logo{font-weight:800;font-size:1.25rem;color:#fff;text-decoration:none}
+nav.main{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+nav.main a{color:#fff;text-decoration:none;padding:.35rem .6rem;border-radius:8px}
+nav.main a:hover{background:rgba(255,255,255,.18);text-decoration:underline}
+button,.btn{background:var(--brand2);color:#fff;border:0;border-radius:8px;padding:.55rem .95rem;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.btn.secondary{background:#fff;color:var(--brand2);border:2px solid var(--brand2)}
+button.danger{background:var(--danger)}
+button:hover,.btn:hover{filter:brightness(1.12)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.hero{padding:2.2rem 0 1rem}
+.hero h1{font-size:2rem;line-height:1.2;margin:.2rem 0 .6rem}
+.lede{font-size:1.1rem;color:var(--muted);max-width:46rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:1rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.grid>article{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem}
+.tag{display:inline-block;background:#e3f0ea;color:#074431;border-radius:999px;padding:.1rem .55rem;font-size:.82rem;margin:.1rem}
+.meta{color:var(--muted);font-size:.92rem}
+form{display:grid;gap:.6rem;max-width:640px}
+form.inline{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-width:none;align-items:end}
+label{font-weight:600;display:grid;gap:.2rem}
+input,select,textarea{font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+fieldset{border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:1rem 0}
+legend{font-weight:700}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:#eaf1f7}
+.status{border-radius:8px;padding:.7rem 1rem;margin:1rem 0;background:#eaf4ff;border:1px solid var(--brand2)}
+.status.error{background:#fdecec;border-color:var(--danger);color:#5f0d0d}
+.scorebar{height:10px;background:#e5edf3;border-radius:999px;overflow:hidden}
+.scorebar>i{display:block;height:100%;background:var(--brand)}
+footer.site{background:#102a3a;color:#dbe9f3;margin-top:2rem}
+footer.site .bar{padding-top:1rem;padding-bottom:1rem}
+code{background:#eef2f6;padding:.05rem .3rem;border-radius:5px;color:#12212e}
+pre{background:#102a3a;color:#eaf4ff;padding:1rem;border-radius:10px;overflow:auto}
+pre code{background:transparent;color:inherit}
+.small{font-size:.9rem;color:var(--muted)}
+[hidden]{display:none !important}
+.roles{display:flex;gap:.5rem;flex-wrap:wrap}
+`;
+
+export const APP_JS = `
+(function(){
+"use strict";
+var I18N={
+en:{skip:"Skip to main content",browse:"Browse resources",app:"Open workspace",docs:"Documentation",login:"Log in",logout:"Log out",lang:"বাংলা",
+heroTitle:"Share equipment, venues and skills in your community",heroSub:"ResourceBridge helps neighbours, schools and community groups lend and borrow halls, projectors, laptops, kits and mentor time — with checked bookings, no double-booking, and clear reasons for every match.",
+searchPh:"Search: projector, hall, coding mentor…",searchBtn:"Search",howTitle:"How it works",step1:"Find it",step1b:"Browse the public directory or describe a need and get explainable matches.",step2:"Book it",step2b:"Requesters book dates. Providers approve. Overlapping requests beyond capacity are rejected automatically.",step3:"Track it",step3b:"Dashboards show your bookings, listings and proposals. Moderators keep the directory safe.",
+dirTitle:"Directory",free:"Free only",book:"Book",priceFree:"Free",perDay:"/day (BDT cents ÷ 100)",loginTitle:"Log in to your workspace",email:"Email",password:"Password",registerTitle:"Create an account (requester or provider)",name:"Full name",role:"I am a",requester:"Requester (I need resources)",provider:"Provider (I offer resources)",register:"Register and log in",demoNote:"Demo accounts need no registration — see Documentation (/docs) for credentials.",dashTitle:"Your dashboard",matchTitle:"Matching: describe a need",need:"What do you need? (keywords)",category:"Category",location:"Location",start:"Starts",end:"Ends",quantity:"Quantity",findMatches:"Find matches",myBookings:"Bookings",createResource:"Offer a resource (providers)",title:"Title",description:"Description",tags:"Tags (comma separated)",availFrom:"Available from",availTo:"Available to",price:"Price per day in poisha (0 = free)",create:"Submit for moderation",bookTitle:"Request a booking",purpose:"Purpose",requestBooking:"Request booking",propTitle:"Make a proposal",propMsg:"Message",providerId:"Provider ID (optional)",resourceOpt:"Resource (optional)",neededBy:"Needed by",budget:"Budget in poisha (0 = none)",sendProp:"Send proposal",myResources:"My resources",proposals:"Proposals",moderation:"Moderation queue",adminUsers:"Users (admin)",status:"Status",actions:"Actions",approve:"Approve",reject:"Reject",cancel:"Cancel",accept:"Accept",withdraw:"Withdraw",pause:"Pause",resume:"Resume",suspend:"Suspend",activate:"Listing is now active.",resources:"Resources",openProp:"Open proposals",welcome:"Welcome",noResults:"No results. Try different search terms.",score:"Match score",reasons:"Why this match"},
+bn:{skip:"মূল কনটেন্টে যান",browse:"সম্পদ দেখুন",app:"ওয়ার্কস্পেস খুলুন",docs:"ডকুমেন্টেশন",login:"লগ ইন",logout:"লগ আউট",lang:"English",
+heroTitle:"আপনার সম্প্রদায়ে সরঞ্জাম, স্থান ও দক্ষতা ভাগ করুন",heroSub:"ResourceBridge প্রতিবেশী, স্কুল ও কমিউনিটি গ্রুপকে হল, প্রজেক্টর, ল্যাপটপ, কিট ও মেন্টর সময় ধার দিতে ও নিতে সাহায্য করে — যাচাই করা বুকিং, ডাবল-বুকিং প্রতিরোধ, এবং প্রতিটি ম্যাচের স্পষ্ট ব্যাখ্যা সহ।",
+searchPh:"খুঁজুন: প্রজেক্টর, হল, কোডিং মেন্টর…",searchBtn:"খুঁজুন",howTitle:"কীভাবে কাজ করে",step1:"খুঁজুন",step1b:"পাবলিক ডিরেক্টরি দেখুন অথবা প্রয়োজন লিখুন এবং ব্যাখ্যাসহ ম্যাচ পান।",step2:"বুক করুন",step2b:"অনুরোধকারীরা তারিখ বুক করেন। প্রদানকারীরা অনুমোদন দেন। ক্ষমতার বেশি ওভারল্যাপিং অনুরোধ স্বয়ংক্রিয়ভাবে বাতিল হয়।",step3:"ট্র্যাক করুন",step3b:"ড্যাশবোর্ডে আপনার বুকিং, তালিকা ও প্রস্তাব দেখুন। মডারেটররা ডিরেক্টরি নিরাপদ রাখেন।",
+dirTitle:"ডিরেক্টরি",free:"শুধু ফ্রি",book:"বুক করুন",priceFree:"ফ্রি",perDay:"/দিন (পয়সা ÷ ১০০)",loginTitle:"আপনার ওয়ার্কস্পেসে লগ ইন করুন",email:"ইমেইল",password:"পাসওয়ার্ড",registerTitle:"অ্যাকাউন্ট তৈরি করুন (অনুরোধকারী বা প্রদানকারী)",name:"পুরো নাম",role:"আমি একজন",requester:"অনুরোধকারী (আমার সম্পদ দরকার)",provider:"প্রদানকারী (আমি সম্পদ দিই)",register:"রেজিস্টার করে লগ ইন করুন",demoNote:"ডেমো অ্যাকাউন্টে রেজিস্ট্রেশন লাগে না — ক্রেডেনশিয়ালের জন্য ডকুমেন্টেশন (/docs) দেখুন।",dashTitle:"আপনার ড্যাশবোর্ড",matchTitle:"ম্যাচিং: প্রয়োজন বর্ণনা করুন",need:"আপনার কী দরকার? (মূলশব্দ)",category:"বিভাগ",location:"অবস্থান",start:"শুরু",end:"শেষ",quantity:"পরিমাণ",findMatches:"ম্যাচ খুঁজুন",myBookings:"বুকিং",createResource:"একটি সম্পদ অফার করুন (প্রদানকারী)",title:"শিরোনাম",description:"বিবরণ",tags:"ট্যাগ (কমা দিয়ে আলাদা করুন)",availFrom:"উপলব্ধ শুরু",availTo:"উপলব্ধ শেষ",price:"দৈনিক মূল্য পয়সায় (০ = ফ্রি)",create:"মডারেশনের জন্য পাঠান",bookTitle:"বুকিং অনুরোধ করুন",purpose:"উদ্দেশ্য",requestBooking:"বুকিং অনুরোধ করুন",propTitle:"প্রস্তাব পাঠান",propMsg:"বার্তা",providerId:"প্রদানকারী আইডি (ঐচ্ছিক)",resourceOpt:"সম্পদ (ঐচ্ছিক)",neededBy:"লাগবে কবে",budget:"বাজেট পয়সায় (০ = নেই)",sendProp:"প্রস্তাব পাঠান",myResources:"আমার সম্পদ",proposals:"প্রস্তাবসমূহ",moderation:"মডারেশন সারি",adminUsers:"ব্যবহারকারী (অ্যাডমিন)",status:"অবস্থা",actions:"কার্যক্রম",approve:"অনুমোদন",reject:"প্রত্যাখ্যান",cancel:"বাতিল",accept:"গ্রহণ",withdraw:"প্রত্যাহার",pause:"বিরতি",resume:"আবার চালু",suspend:"স্থগিত",activate:"তালিকা এখন সক্রিয়।",resources:"সম্পদসমূহ",openProp:"খোলা প্রস্তাব",welcome:"স্বাগতম",noResults:"কোনো ফলাফল নেই। অন্য শব্দ দিয়ে চেষ্টা করুন।",score:"ম্যাচ স্কোর",reasons:"কেন এই ম্যাচ"}
+};
+var lang="en"; var user=null;
+try{ var saved=localStorage.getItem("rb_lang"); if(saved==="bn"||saved==="en"){lang=saved;} }catch(e){}
+function t(k){ return (I18N[lang]&&I18N[lang][k])||I18N.en[k]||k; }
+function applyLang(){
+  document.documentElement.setAttribute("lang", lang==="bn"?"bn":"en");
+  var els=document.querySelectorAll("[data-i18n]");
+  for(var i=0;i<els.length;i++){ var k=els[i].getAttribute("data-i18n"); els[i].textContent=t(k); }
+  var ph=document.querySelectorAll("[data-i18n-ph]");
+  for(var j=0;j<ph.length;j++){ ph[j].setAttribute("placeholder", t(ph[j].getAttribute("data-i18n-ph"))); }
+  var btn=document.getElementById("langToggle"); if(btn){ btn.textContent=t("lang"); btn.setAttribute("aria-label", t("lang")); }
+  try{ localStorage.setItem("rb_lang",lang); }catch(e){}
+}
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function setStatus(msg,isErr){
+  var el=document.getElementById("status"); if(!el) return;
+  el.hidden=!msg; el.textContent=msg||""; el.className="status"+(isErr?" error":"");
+}
+function api(path,opts){
+  opts=opts||{}; var method=(opts.method||"GET").toUpperCase();
+  var headers={"Accept":"application/json"};
+  if(method!=="GET"){ headers["X-ResourceBridge-Action"]="1"; }
+  var init={method:method,credentials:"same-origin",headers:headers};
+  if(opts.body!==undefined){ headers["Content-Type"]="application/json"; init.body=JSON.stringify(opts.body); }
+  return fetch(path,init).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(data){
+      if(!r.ok){ var m=(data&&data.error&&data.error.message)||("HTTP "+r.status); var err=new Error(m); err.status=r.status; throw err; }
+      return data;
+    });
+  });
+}
+function money(cents){ if(!cents) return t("priceFree"); return "BDT "+(Number(cents)/100).toFixed(2)+t("perDay"); }
+function resourceCard(r){
+  var tags=String(r.tags||"").split(",").filter(Boolean).map(function(x){return '<span class="tag">'+esc(x.trim())+'</span>';}).join("");
+  return '<article><h3>'+esc(r.title)+'</h3><p class="meta">'+esc(r.category||"")+' · '+esc(r.location||"")+' · '+esc(money(r.price_per_day_cents))+'</p><p>'+esc(r.description||"")+'</p><p>'+tags+'</p><p class="meta">'+t("status")+': '+esc(r.status)+' · '+t("quantity")+': '+esc(r.quantity)+'</p><button type="button" data-book="'+esc(r.id)+'">'+esc(t("book"))+'</button></article>';
+}
+function fillResourceSelect(resources){
+  var sel=document.getElementById("bookingResource"); var sel2=document.getElementById("propResource");
+  if(sel){ var h='<option value="">—</option>'; resources.forEach(function(r){ h+='<option value="'+esc(r.id)+'">'+esc(r.title)+' (#'+esc(r.id)+')</option>'; }); sel.innerHTML=h; }
+  if(sel2){ var h2='<option value="">—</option>'; resources.forEach(function(r){ h2+='<option value="'+esc(r.id)+'">'+esc(r.title)+' (#'+esc(r.id)+')</option>'; }); sel2.innerHTML=h2; }
+}
+function loadHomeDirectory(params){
+  var el=document.getElementById("homeResults"); if(!el) return;
+  api("/api/resources?"+params).then(function(d){
+    var list=d.resources||[];
+    el.innerHTML=list.length?('<div class="grid">'+list.map(resourceCard).join("")+'</div>'):'<p>'+esc(t("noResults"))+'</p>';
+    bindBookButtons(el);
+  }).catch(function(e){ el.innerHTML='<p>'+esc(e.message)+'</p>'; });
+}
+function bindBookButtons(root){
+  var btns=(root||document).querySelectorAll("[data-book]");
+  for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click",function(ev){
+    var id=ev.currentTarget.getAttribute("data-book");
+    var sel=document.getElementById("bookingResource"); if(sel){ sel.value=id; }
+    window.location.hash="bookTitle";
+    var start=document.getElementById("bkStart"); if(start){ start.focus(); }
+    setStatus("Resource #"+id+" selected. "+t("bookTitle")+".");
+  }); }
+}
+function loadDirectory(params){
+  var el=document.getElementById("dirResults"); if(!el) return;
+  api("/api/resources"+(params?"?"+params:"")).then(function(d){
+    var list=d.resources||[];
+    el.innerHTML=list.length?('<div class="grid">'+list.map(resourceCard).join("")+'</div>'):'<p>'+esc(t("noResults"))+'</p>';
+    bindBookButtons(el); fillResourceSelect(list);
+  }).catch(function(e){ el.innerHTML='<p>'+esc(e.message)+'</p>'; });
+}
+function refreshAll(){
+  if(!user) return;
+  api("/api/dashboard").then(function(d){
+    var el=document.getElementById("dashboardCards"); if(!el) return;
+    var c=d.counts||{};
+    el.innerHTML='<div class="grid">'
+      +'<article><h3>'+esc(t("myBookings"))+'</h3><p>'+esc(d.role)+'</p><p>'+esc(JSON.stringify(c.bookings||{}))+'</p></article>'
+      +'<article><h3>'+esc(t("resources"))+'</h3><p>'+esc(c.resources==null?"—":c.resources)+'</p></article>'
+      +'<article><h3>'+esc(t("openProp"))+'</h3><p>'+esc(c.openProposals==null?"—":c.openProposals)+'</p></article>'
+      +'<article><h3>'+esc(t("moderation"))+'</h3><p>'+esc(c.pendingResources==null?"—":c.pendingResources)+' pending</p></article></div>';
+  }).catch(function(e){ setStatus(e.message,true); });
+  api("/api/bookings").then(function(d){
+    var el=document.getElementById("bookingList"); if(!el) return;
+    var rows=d.bookings||[];
+    if(!rows.length){ el.innerHTML='<p>'+esc(t("noResults"))+'</p>'; return; }
+    var h='<table><thead><tr><th>#</th><th>Resource</th><th>'+esc(t("start"))+'</th><th>'+esc(t("end"))+'</th><th>'+esc(t("quantity"))+'</th><th>'+esc(t("status"))+'</th><th>'+esc(t("actions"))+'</th></tr></thead><tbody>';
+    rows.forEach(function(b){
+      h+='<tr><td>'+esc(b.id)+'</td><td>#'+esc(b.resource_id)+'</td><td>'+esc(b.start_at)+'</td><td>'+esc(b.ends_at)+'</td><td>'+esc(b.quantity)+'</td><td>'+esc(b.status)+'</td><td>';
+      if(b.status==="pending"&&(user.role==="provider"||user.role==="admin"||user.role==="moderator")){ h+='<button type="button" data-bkact="approve" data-id="'+esc(b.id)+'">'+esc(t("approve"))+'</button> <button type="button" class="danger" data-bkact="reject" data-id="'+esc(b.id)+'">'+esc(t("reject"))+'</button> '; }
+      if(b.status==="pending"||b.status==="approved"){ h+='<button type="button" class="secondary" data-bkact="cancel" data-id="'+esc(b.id)+'">'+esc(t("cancel"))+'</button>'; }
+      h+='</td></tr>';
+    });
+    h+='</tbody></table>'; el.innerHTML=h;
+    var btns=el.querySelectorAll("[data-bkact]");
+    for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click",function(ev){
+      var act=ev.currentTarget.getAttribute("data-bkact"); var id=ev.currentTarget.getAttribute("data-id");
+      api("/api/bookings/"+id,{method:"PATCH",body:{action:act}}).then(function(){ setStatus("OK: "+act+" #"+id); refreshAll(); loadDirectory("limit=50"); }).catch(function(e){ setStatus(e.message,true); });
+    }); }
+  }).catch(function(e){ setStatus(e.message,true); });
+  api("/api/proposals").then(function(d){
+    var el=document.getElementById("proposalList"); if(!el) return;
+    var rows=d.proposals||[];
+    if(!rows.length){ el.innerHTML='<p>'+esc(t("noResults"))+'</p>'; return; }
+    var h='<table><thead><tr><th>#</th><th>'+esc(t("title"))+'</th><th>'+esc(t("status"))+'</th><th>'+esc(t("actions"))+'</th></tr></thead><tbody>';
+    rows.forEach(function(p){
+      h+='<tr><td>'+esc(p.id)+'</td><td>'+esc(p.title)+'<br><span class="meta">'+esc(p.message||"")+'</span></td><td>'+esc(p.status)+'</td><td>';
+      if(p.status==="open"&&(user.role==="provider"||user.role==="admin"||user.role==="moderator")){ h+='<button type="button" data-pact="accept" data-id="'+esc(p.id)+'">'+esc(t("accept"))+'</button> <button type="button" class="danger" data-pact="reject" data-id="'+esc(p.id)+'">'+esc(t("reject"))+'</button> '; }
+      if(p.status==="open"||p.status==="accepted"){ h+='<button type="button" class="secondary" data-pact="withdraw" data-id="'+esc(p.id)+'">'+esc(t("withdraw"))+'</button>'; }
+      h+='</td></tr>';
+    });
+    h+='</tbody></table>'; el.innerHTML=h;
+    var btns=el.querySelectorAll("[data-pact]");
+    for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click",function(ev){
+      var act=ev.currentTarget.getAttribute("data-pact"); var id=ev.currentTarget.getAttribute("data-id");
+      api("/api/proposals/"+id,{method:"PATCH",body:{action:act}}).then(function(){ setStatus("OK: "+act+" #"+id); refreshAll(); }).catch(function(e){ setStatus(e.message,true); });
+    }); }
+  }).catch(function(e){ setStatus(e.message,true); });
+  if(user.role==="provider"||user.role==="admin"){
+    api("/api/resources?mine=1&limit=100").then(function(d){
+      var el=document.getElementById("myResources"); if(!el) return;
+      var rows=d.resources||[];
+      if(!rows.length){ el.innerHTML='<p>'+esc(t("noResults"))+'</p>'; return; }
+      var h='<table><thead><tr><th>#</th><th>'+esc(t("title"))+'</th><th>'+esc(t("status"))+'</th><th>'+esc(t("actions"))+'</th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        h+='<tr><td>'+esc(r.id)+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.status)+'</td><td>';
+        if(r.status==="active"){ h+='<button type="button" class="secondary" data-ract="paused" data-id="'+esc(r.id)+'">'+esc(t("pause"))+'</button>'; }
+        if(r.status==="paused"){ h+='<button type="button" data-ract="active" data-id="'+esc(r.id)+'">'+esc(t("resume"))+'</button>'; }
+        h+='</td></tr>';
+      });
+      h+='</tbody></table>'; el.innerHTML=h;
+      var btns=el.querySelectorAll("[data-ract]");
+      for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click",function(ev){
+        var st=ev.currentTarget.getAttribute("data-ract"); var id=ev.currentTarget.getAttribute("data-id");
+        api("/api/resources/"+id,{method:"PATCH",body:{status:st}}).then(function(){ setStatus("OK"); refreshAll(); loadDirectory("limit=50"); }).catch(function(e){ setStatus(e.message,true); });
+      }); }
+    }).catch(function(e){ setStatus(e.message,true); });
+  }
+  if(user.role==="admin"||user.role==="moderator"){
+    api("/api/admin/moderation").then(function(d){
+      var el=document.getElementById("moderationList"); if(!el) return;
+      var rows=d.pendingResources||[];
+      var h="";
+      if(d.pendingBookings&&d.pendingBookings.length){ h+='<h3>Pending bookings: '+esc(d.pendingBookings.length)+'</h3>'; }
+      if(!rows.length){ el.innerHTML=h+'<p>'+esc(t("noResults"))+'</p>'; return; }
+      h+='<table><thead><tr><th>#</th><th>'+esc(t("title"))+'</th><th>'+esc(t("status"))+'</th><th>'+esc(t("actions"))+'</th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        h+='<tr><td>'+esc(r.id)+'</td><td>'+esc(r.title)+'</td><td>'+esc(r.status)+'</td><td><button type="button" data-mact="active" data-id="'+esc(r.id)+'">'+esc(t("activate"))+'</button> <button type="button" class="danger" data-mact="suspended" data-id="'+esc(r.id)+'">'+esc(t("suspend"))+'</button></td></tr>';
+      });
+      h+='</tbody></table>'; el.innerHTML=h;
+      var btns=el.querySelectorAll("[data-mact]");
+      for(var i=0;i<btns.length;i++){ btns[i].addEventListener("click",function(ev){
+        var st=ev.currentTarget.getAttribute("data-mact"); var id=ev.currentTarget.getAttribute("data-id");
+        api("/api/resources/"+id,{method:"PATCH",body:{status:st}}).then(function(){ setStatus("OK"); refreshAll(); loadDirectory("limit=50"); }).catch(function(e){ setStatus(e.message,true); });
+      }); }
+    }).catch(function(e){ setStatus(e.message,true); });
+  }
+  if(user.role==="admin"){
+    api("/api/admin/users").then(function(d){
+      var el=document.getElementById("userList"); if(!el) return;
+      var rows=d.users||[];
+      var h='<table><thead><tr><th>#</th><th>'+esc(t("email"))+'</th><th>'+esc(t("role"))+'</th><th>'+esc(t("status"))+'</th></tr></thead><tbody>';
+      rows.forEach(function(u){ h+='<tr><td>'+esc(u.id)+'</td><td>'+esc(u.email)+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.status)+'</td></tr>'; });
+      h+='</tbody></table>'; el.innerHTML=h;
+    }).catch(function(e){ setStatus(e.message,true); });
+  }
+}
+function showWorkspace(){
+  var auth=document.getElementById("authPanel"); if(auth) auth.hidden=!!user;
+  var ws=document.getElementById("workspace"); if(ws) ws.hidden=!user;
+  var chip=document.getElementById("userChip"); if(chip){ chip.textContent=user?(t("welcome")+", "+user.name+" ("+user.role+")"):""; }
+  var lo=document.getElementById("logoutBtn"); if(lo){ lo.hidden=!user; }
+  if(!user) return;
+  var prov=document.getElementById("providerPanel"); if(prov){ prov.hidden=!(user.role==="provider"||user.role==="admin"); }
+  var mod=document.getElementById("moderationPanel"); if(mod){ mod.hidden=!(user.role==="admin"||user.role==="moderator"); }
+  var adm=document.getElementById("adminPanel"); if(adm){ adm.hidden=!(user.role==="admin"); }
+  loadDirectory("limit=50"); refreshAll();
+}
+function val(id){ var el=document.getElementById(id); return el?el.value.trim():""; }
+function init(){
+  applyLang();
+  var tog=document.getElementById("langToggle");
+  if(tog){ tog.addEventListener("click",function(){ lang=(lang==="en"?"bn":"en"); applyLang(); if(user){refreshAll(); loadDirectory("limit=50");} loadHomeDirectory(new URLSearchParams(location.search).toString()); }); }
+  var hs=document.getElementById("homeSearch");
+  if(hs){ hs.addEventListener("submit",function(e){ e.preventDefault(); var p=new URLSearchParams(); if(val("homeQ"))p.set("q",val("homeQ")); if(val("homeLoc"))p.set("location",val("homeLoc")); if(val("homeCat"))p.set("category",val("homeCat")); window.location.href="/app?"+p.toString(); }); }
+  loadHomeDirectory(new URLSearchParams(location.search).toString());
+  var params=new URLSearchParams(location.search);
+  if(document.getElementById("dirQ")){
+    if(params.get("q")) document.getElementById("dirQ").value=params.get("q");
+    if(params.get("location")) document.getElementById("dirLoc").value=params.get("location");
+    if(params.get("category")) document.getElementById("dirCat").value=params.get("category");
+  }
+  var lf=document.getElementById("loginForm");
+  if(lf){ lf.addEventListener("submit",function(e){ e.preventDefault();
+    api("/api/auth/login",{method:"POST",body:{email:val("loginEmail"),password:val("loginPassword")}}).then(function(d){ user=d.user; setStatus(t("welcome")+", "+user.name); showWorkspace(); }).catch(function(err){ setStatus(err.message,true); });
+  }); }
+  var rf=document.getElementById("registerForm");
+  if(rf){ rf.addEventListener("submit",function(e){ e.preventDefault();
+    api("/api/auth/register",{method:"POST",body:{name:val("regName"),email:val("regEmail"),password:val("regPassword"),role:val("regRole"),locale:lang}}).then(function(d){ user=d.user; setStatus(t("welcome")+", "+user.name); showWorkspace(); }).catch(function(err){ setStatus(err.message,true); });
+  }); }
+  var lo=document.getElementById("logoutBtn");
+  if(lo){ lo.addEventListener("click",function(){ api("/api/auth/logout",{method:"POST",body:{}}).then(function(){ user=null; showWorkspace(); setStatus(""); }).catch(function(err){ setStatus(err.message,true); }); }); }
+  var ds=document.getElementById("dirSearch");
+  if(ds){ ds.addEventListener("submit",function(e){ e.preventDefault(); var p=new URLSearchParams(); if(val("dirQ"))p.set("q",val("dirQ")); if(val("dirCat"))p.set("category",val("dirCat")); if(val("dirLoc"))p.set("location",val("dirLoc")); var f=document.getElementById("dirFree"); if(f&&f.checked)p.set("free","1"); p.set("limit","50"); loadDirectory(p.toString()); }); }
+  var mf=document.getElementById("matchForm");
+  if(mf){ mf.addEventListener("submit",function(e){ e.preventDefault();
+    var p=new URLSearchParams(); if(val("matchQ"))p.set("q",val("matchQ")); if(val("matchCat"))p.set("category",val("matchCat")); if(val("matchLoc"))p.set("location",val("matchLoc")); if(val("matchStart"))p.set("start_at",new Date(val("matchStart")).toISOString()); if(val("matchEnd"))p.set("ends_at",new Date(val("matchEnd")).toISOString()); if(val("matchQty"))p.set("quantity",val("matchQty"));
+    api("/api/matches?"+p.toString()).then(function(d){
+      var el=document.getElementById("matchResults"); var list=d.matches||[];
+      if(!list.length){ el.innerHTML='<p>'+esc(t("noResults"))+'</p>'; return; }
+      var h='<div class="grid">'+list.map(function(m){
+        var reasons=(m.reasons||[]).map(function(r){ return '<li>'+esc(lang==="bn"?(r.bn||r.en):(r.en||r.bn))+'</li>'; }).join("");
+        var pct=Math.round(100*m.score/(m.maxScore||120));
+        return '<article><h3>'+esc(m.resource.title)+'</h3><p class="meta">'+esc(t("score"))+': '+esc(m.score)+' / '+esc(m.maxScore)+'</p><div class="scorebar" role="img" aria-label="'+esc(t("score"))+' '+esc(pct)+'%"><i style="width:'+esc(pct)+'%"></i></div><p class="meta">'+esc(t("reasons"))+':</p><ul>'+reasons+'</ul><button type="button" data-book="'+esc(m.resource.id)+'">'+esc(t("book"))+'</button></article>';
+      }).join("")+'</div>';
+      el.innerHTML=h; bindBookButtons(el);
+    }).catch(function(err){ setStatus(err.message,true); });
+  }); }
+  var bf=document.getElementById("bookingForm");
+  if(bf){ bf.addEventListener("submit",function(e){ e.preventDefault();
+    var body={resource_id:Number(val("bookingResource")),start_at:new Date(val("bkStart")).toISOString(),ends_at:new Date(val("bkEnd")).toISOString(),quantity:Number(val("bkQty")||1),purpose:val("bkPurpose")};
+    api("/api/bookings",{method:"POST",body:body}).then(function(){ setStatus(t("bookTitle")+": OK"); refreshAll(); }).catch(function(err){ setStatus(err.message,true); });
+  }); }
+  var resf=document.getElementById("resourceForm");
+  if(resf){ resf.addEventListener("submit",function(e){ e.preventDefault();
+    var body={title:val("resTitle"),category:val("resCat")||"general",description:val("resDesc"),location:val("resLoc"),tags:val("resTags"),quantity:Number(val("resQty")||1),price_per_day_cents:Number(val("resPrice")||0),available_from:val("resFrom")?new Date(val("resFrom")).toISOString():null,available_to:val("resTo")?new Date(val("resTo")).toISOString():null};
+    api("/api/resources",{method:"POST",body:body}).then(function(){ setStatus(t("createResource")+": OK"); refreshAll(); }).catch(function(err){ setStatus(err.message,true); });
+  }); }
+  var pf=document.getElementById("proposalForm");
+  if(pf){ pf.addEventListener("submit",function(e){ e.preventDefault();
+    var body={title:val("propTitle"),message:val("propMsg"),provider_id:val("propProviderId")?Number(val("propProviderId")):null,resource_id:val("propResource")?Number(val("propResource")):null,needed_by:val("propNeeded")?new Date(val("propNeeded")).toISOString():null,budget_cents:Number(val("propBudget")||0)};
+    api("/api/proposals",{method:"POST",body:body}).then(function(){ setStatus(t("sendProp")+": OK"); refreshAll(); }).catch(function(err){ setStatus(err.message,true); });
+  }); }
+  api("/api/auth/me").then(function(d){ user=d.user; showWorkspace(); }).catch(function(){ user=null; showWorkspace(); loadHomeDirectory("limit=6"); });
+}
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",init); } else { init(); }
+})();
+`;
+
+function pageShell(title, mainHtml, extraHead) {
+  return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    + '<title>' + title + ' — ResourceBridge</title>\n<meta name="description" content="ResourceBridge: community sharing of equipment, venues and skills with checked bookings and explainable matching.">\n'
+    + '<link rel="stylesheet" href="/assets/styles.css">\n<script src="/assets/app.js" defer></script>\n' + (extraHead || '')
+    + '</head>\n<body>\n<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>\n'
+    + '<header class="site"><div class="bar"><a class="logo" href="/">ResourceBridge</a>'
+    + '<nav class="main" aria-label="Main"><a href="/#directory" data-i18n="browse">Browse resources</a><a href="/app" data-i18n="app">Open workspace</a><a href="/docs" data-i18n="docs">Documentation</a>'
+    + '<span id="userChip" aria-live="polite"></span><button type="button" id="logoutBtn" class="secondary" data-i18n="logout" hidden>Log out</button>'
+    + '<button type="button" id="langToggle" aria-label="Switch language">বাংলা</button></nav></div></header>\n'
+    + '<main id="main">\n' + mainHtml + '\n</main>\n'
+    + '<footer class="site"><div class="bar"><p>ResourceBridge Edge MVP · Synthetic demo data only — no real-world lending is implied. · <a href="/docs" style="color:#fff">Documentation &amp; disclosures</a></p></div></footer>\n'
+    + '</body>\n</html>\n';
+}
+
+const HOME_MAIN = `
+<section class="hero">
+<h1 data-i18n="heroTitle">Share equipment, venues and skills in your community</h1>
+<p class="lede" data-i18n="heroSub">ResourceBridge helps neighbours, schools and community groups lend and borrow halls, projectors, laptops, kits and mentor time — with checked bookings, no double-booking, and clear reasons for every match.</p>
+<form id="homeSearch" class="inline" aria-label="Search resources">
+<label><span data-i18n="need">What do you need? (keywords)</span><input id="homeQ" name="q" type="search" data-i18n-ph="searchPh" placeholder="Search: projector, hall, coding mentor…"></label>
+<label><span data-i18n="category">Category</span><select id="homeCat" name="category"><option value="">—</option><option>venue</option><option>equipment</option><option>mentorship</option><option>general</option></select></label>
+<label><span data-i18n="location">Location</span><input id="homeLoc" name="location" type="text"></label>
+<button type="submit" data-i18n="searchBtn">Search</button>
+</form>
+<p><a class="btn" href="/app" data-i18n="app">Open workspace</a> <a class="btn secondary" href="/docs">Demo accounts &amp; docs</a></p>
+</section>
+<section aria-labelledby="howH">
+<h2 id="howH" data-i18n="howTitle">How it works</h2>
+<div class="grid">
+<article><h3 data-i18n="step1">Find it</h3><p data-i18n="step1b">Browse the public directory or describe a need and get explainable matches.</p></article>
+<article><h3 data-i18n="step2">Book it</h3><p data-i18n="step2b">Requesters book dates. Providers approve. Overlapping requests beyond capacity are rejected automatically.</p></article>
+<article><h3 data-i18n="step3">Track it</h3><p data-i18n="step3b">Dashboards show your bookings, listings and proposals. Moderators keep the directory safe.</p></article>
+</div>
+</section>
+<section id="directory" aria-labelledby="dirH">
+<h2 id="dirH" data-i18n="dirTitle">Directory</h2>
+<div id="homeResults" aria-live="polite"><p>Loading…</p></div>
+<noscript><p>JavaScript is disabled. API at <a href="/api/resources">/api/resources</a> still returns JSON.</p></noscript>
+</section>
+<div id="status" class="status" role="status" aria-live="polite" hidden></div>
+`;
+
+const APP_MAIN = `
+<div id="status" class="status" role="status" aria-live="polite" hidden></div>
+<section id="authPanel" class="card" aria-labelledby="loginH">
+<h1 id="loginH" data-i18n="loginTitle">Log in to your workspace</h1>
+<form id="loginForm">
+<label><span data-i18n="email">Email</span><input id="loginEmail" name="email" type="email" autocomplete="username" required></label>
+<label><span data-i18n="password">Password</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit" data-i18n="login">Log in</button>
+</form>
+<p class="small" data-i18n="demoNote">Demo accounts need no registration — see Documentation (/docs) for credentials.</p>
+<details><summary data-i18n="registerTitle">Create an account (requester or provider)</summary>
+<form id="registerForm">
+<label><span data-i18n="name">Full name</span><input id="regName" name="name" type="text" autocomplete="name" required></label>
+<label><span data-i18n="email">Email</span><input id="regEmail" name="email" type="email" autocomplete="email" required></label>
+<label><span data-i18n="password">Password</span><input id="regPassword" name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+<label><span data-i18n="role">I am a</span><select id="regRole" name="role"><option value="requester" data-i18n="requester">Requester (I need resources)</option><option value="provider" data-i18n="provider">Provider (I offer resources)</option></select></label>
+<button type="submit" data-i18n="register">Register and log in</button>
+</form></details>
+</section>
+
+<section id="workspace" hidden>
+<h1 data-i18n="dashTitle">Your dashboard</h1>
+<div id="dashboardCards" aria-live="polite"></div>
+
+<fieldset><legend data-i18n="matchTitle">Matching: describe a need</legend>
+<form id="matchForm" class="inline">
+<label><span data-i18n="need">What do you need? (keywords)</span><input id="matchQ" type="search"></label>
+<label><span data-i18n="category">Category</span><select id="matchCat"><option value="">—</option><option>venue</option><option>equipment</option><option>mentorship</option><option>general</option></select></label>
+<label><span data-i18n="location">Location</span><input id="matchLoc" type="text"></label>
+<label><span data-i18n="start">Starts</span><input id="matchStart" type="datetime-local"></label>
+<label><span data-i18n="end">Ends</span><input id="matchEnd" type="datetime-local"></label>
+<label><span data-i18n="quantity">Quantity</span><input id="matchQty" type="number" min="1" value="1"></label>
+<button type="submit" data-i18n="findMatches">Find matches</button>
+</form>
+<div id="matchResults" aria-live="polite"></div>
+</fieldset>
+
+<fieldset><legend data-i18n="dirTitle">Directory</legend>
+<form id="dirSearch" class="inline">
+<label><span data-i18n="need">What do you need? (keywords)</span><input id="dirQ" type="search"></label>
+<label><span data-i18n="category">Category</span><select id="dirCat"><option value="">—</option><option>venue</option><option>equipment</option><option>mentorship</option><option>general</option></select></label>
+<label><span data-i18n="location">Location</span><input id="dirLoc" type="text"></label>
+<label><input id="dirFree" type="checkbox"> <span data-i18n="free">Free only</span></label>
+<button type="submit" data-i18n="searchBtn">Search</button>
+</form>
+<div id="dirResults" aria-live="polite"></div>
+</fieldset>
+
+<fieldset><legend id="bookTitle" data-i18n="bookTitle">Request a booking</legend>
+<form id="bookingForm">
+<label><span data-i18n="title">Title</span> — resource<select id="bookingResource" required><option value="">—</option></select></label>
+<label><span data-i18n="start">Starts</span><input id="bkStart" type="datetime-local" required></label>
+<label><span data-i18n="end">Ends</span><input id="bkEnd" type="datetime-local" required></label>
+<label><span data-i18n="quantity">Quantity</span><input id="bkQty" type="number" min="1" value="1" required></label>
+<label><span data-i18n="purpose">Purpose</span><input id="bkPurpose" type="text"></label>
+<button type="submit" data-i18n="requestBooking">Request booking</button>
+</form>
+<h3 data-i18n="myBookings">Bookings</h3>
+<div id="bookingList" aria-live="polite"></div>
+</fieldset>
+
+<section id="providerPanel" class="card" hidden>
+<h2 data-i18n="createResource">Offer a resource (providers)</h2>
+<form id="resourceForm">
+<label><span data-i18n="title">Title</span><input id="resTitle" type="text" required></label>
+<label><span data-i18n="category">Category</span><select id="resCat"><option>general</option><option>venue</option><option>equipment</option><option>mentorship</option></select></label>
+<label><span data-i18n="description">Description</span><textarea id="resDesc" rows="3"></textarea></label>
+<label><span data-i18n="location">Location</span><input id="resLoc" type="text"></label>
+<label><span data-i18n="tags">Tags (comma separated)</span><input id="resTags" type="text"></label>
+<label><span data-i18n="quantity">Quantity</span><input id="resQty" type="number" min="1" value="1"></label>
+<label><span data-i18n="price">Price per day in poisha (0 = free)</span><input id="resPrice" type="number" min="0" value="0"></label>
+<label><span data-i18n="availFrom">Available from</span><input id="resFrom" type="datetime-local"></label>
+<label><span data-i18n="availTo">Available to</span><input id="resTo" type="datetime-local"></label>
+<button type="submit" data-i18n="create">Submit for moderation</button>
+</form>
+<h3 data-i18n="myResources">My resources</h3>
+<div id="myResources" aria-live="polite"></div>
+</section>
+
+<fieldset><legend data-i18n="propTitle">Make a proposal</legend>
+<form id="proposalForm">
+<label><span data-i18n="title">Title</span><input id="propTitle" type="text" required></label>
+<label><span data-i18n="propMsg">Message</span><textarea id="propMsg" rows="3"></textarea></label>
+<label><span data-i18n="providerId">Provider ID (optional)</span><input id="propProviderId" type="number" min="1"></label>
+<label><span data-i18n="resourceOpt">Resource (optional)</span><select id="propResource"><option value="">—</option></select></label>
+<label><span data-i18n="neededBy">Needed by</span><input id="propNeeded" type="datetime-local"></label>
+<label><span data-i18n="budget">Budget in poisha (0 = none)</span><input id="propBudget" type="number" min="0" value="0"></label>
+<button type="submit" data-i18n="sendProp">Send proposal</button>
+</form>
+<h3 data-i18n="proposals">Proposals</h3>
+<div id="proposalList" aria-live="polite"></div>
+</fieldset>
+
+<section id="moderationPanel" class="card" hidden>
+<h2 data-i18n="moderation">Moderation queue</h2>
+<div id="moderationList" aria-live="polite"></div>
+</section>
+
+<section id="adminPanel" class="card" hidden>
+<h2 data-i18n="adminUsers">Users (admin)</h2>
+<div id="userList" aria-live="polite"></div>
+</section>
+</section>
+`;
+
+export const HOME_HTML = pageShell('Home', HOME_MAIN);
+export const APP_HTML = pageShell('Workspace', APP_MAIN);
+
+export const DOCS_HTML = pageShell('Documentation', `
+<h1>ResourceBridge documentation / ডকুমেন্টেশন</h1>
+<p><strong>English</strong> · <a href="#bn">বাংলা সারসংক্ষেপ নিচে</a> · Live app: <a href="/">/</a> · Workspace: <a href="/app">/app</a></p>
+
+<section class="card" aria-labelledby="ovH">
+<h2 id="ovH">1. Overview — what this is</h2>
+<p>ResourceBridge Edge is an original MVP built for this competition round. Community members can list equipment, venues and mentor time; requesters search the directory, get <strong>explainable matches</strong>, and request bookings. Providers approve or reject bookings on their own resources. Server-side overlap checks prevent approving more units than exist for a time window. Admins and moderators moderate listings, bookings and proposals.</p>
+<p>Stack: a single <strong>Cloudflare Worker</strong> (vanilla JavaScript, zero runtime npm dependencies) backed by <strong>Cloudflare D1</strong> (SQLite). Pages are server-rendered strings with vanilla JS, accessible landmarks, labels, focus outlines and an English/বাংলা toggle stored locally.</p>
+<h3>Roles actually implemented (server-side RBAC)</h3>
+<ul>
+<li><strong>requester</strong> — search, match, create bookings (own only), create/withdraw proposals, cancel own bookings.</li>
+<li><strong>provider</strong> — create listings (start <em>pending</em> moderation), pause/resume own listings, approve/reject/cancel bookings on own resources, accept/reject proposals addressed to them.</li>
+<li><strong>moderator</strong> — approve/suspend any listing, review/approve/reject any booking, close proposals, see the moderation queue. Cannot manage user accounts.</li>
+<li><strong>admin</strong> — everything moderators can do, plus list users and suspend/activate accounts, hard-delete a listing (admin only).</li>
+</ul>
+<p>Every API route re-checks the role on the server; the UI hiding panels is cosmetic only.</p>
+</section>
+
+<section class="card" aria-labelledby="credH">
+<h2 id="credH">2. Demo credentials (pre-created, no sign-up needed)</h2>
+<p>These synthetic judge accounts are seeded by <code>seed.sql</code>. Log in at <a href="/app">/app</a> immediately — no registration, email verification or manual approval:</p>
+<table>
+<thead><tr><th>Role</th><th>Email</th><th>Password</th><th>Exercises</th></tr></thead>
+<tbody>
+<tr><td>Admin</td><td><code>admin@resourcebridge.demo</code></td><td><code>AdminDemo!2026</code></td><td>Moderation, user list/suspend, all bookings/listings</td></tr>
+<tr><td>Moderator</td><td><code>moderator@resourcebridge.demo</code></td><td><code>ModeratorDemo!2026</code></td><td>Moderation queue, approve/suspend listings, bookings</td></tr>
+<tr><td>Provider</td><td><code>provider@resourcebridge.demo</code></td><td><code>ProviderDemo!2026</code></td><td>Create listing → moderation, approve bookings, proposals</td></tr>
+<tr><td>Provider 2</td><td><code>provider2@resourcebridge.demo</code></td><td><code>Provider2Demo!2026</code></td><td>Second provider data (isolation checks)</td></tr>
+<tr><td>Requester</td><td><code>requester@resourcebridge.demo</code></td><td><code>RequesterDemo!2026</code></td><td>Search, matching, book, propose, cancel</td></tr>
+<tr><td>Requester 2</td><td><code>requester2@resourcebridge.demo</code></td><td><code>Requester2Demo!2026</code></td><td>Second requester data (isolation checks)</td></tr>
+</tbody></table>
+<p class="small">Public self-registration (requester/provider only) also exists at <code>/app</code>; admin/moderator accounts can never be self-registered.</p>
+</section>
+
+<section class="card" aria-labelledby="flowH">
+<h2 id="flowH">3. Core flows</h2>
+<h3>Search &amp; matching</h3>
+<p><code>GET /api/resources?q=&amp;category=&amp;location=&amp;tag=&amp;free=1&amp;limit=&amp;offset=</code> is public and returns only <em>active</em> listings. <code>GET /api/matches?q=&amp;category=&amp;location=&amp;start_at=&amp;ends_at=&amp;quantity=</code> scores each active resource (category 40, keywords 30, location 20, availability 15, price 5, capacity 10; max 120) and returns <code>breakdown</code> plus bilingual <code>reasons[]</code>. Resources outside the requested window or without enough free units are excluded with the reason recorded server-side.</p>
+<h3>Bookings &amp; overlap prevention</h3>
+<p>Creation and approval both check: sum of <em>approved</em> overlapping quantities + requested ≤ resource quantity, where overlap means <code>existing.start &lt; new.end AND existing.end &gt; new.start</code>. Violations return <code>409</code> and leave state unchanged. Approval is a conditional <code>UPDATE … WHERE status='pending'</code> so a double-click/race cannot approve twice.</p>
+<h3>Sessions</h3>
+<p>Login sets an <code>HttpOnly</code> session cookie; only the SHA-256 hash of the token is stored (7-day expiry, revocable on logout). Passwords are PBKDF2-HMAC-SHA256 (100k iterations, per-user salt). State-changing cookie requests must send the custom header <code>X-ResourceBridge-Action: 1</code> (CSRF defence); Bearer-token API clients are exempt. Ten failed logins in 10 minutes for one email returns <code>429</code>.</p>
+</section>
+
+<section class="card" aria-labelledby="apiH">
+<h2 id="apiH">4. API reference (summary)</h2>
+<table>
+<thead><tr><th>Method &amp; path</th><th>Auth</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/health</code></td><td>public</td><td>{ok, db}</td></tr>
+<tr><td><code>POST /api/auth/register</code></td><td>public</td><td>requester/provider only, min 10-char password</td></tr>
+<tr><td><code>POST /api/auth/login</code> · <code>POST /api/auth/logout</code> · <code>GET /api/auth/me</code></td><td>—</td><td>Cookie or Bearer session</td></tr>
+<tr><td><code>GET /api/resources</code> · <code>GET /api/matches</code></td><td>public</td><td>Active listings only for public</td></tr>
+<tr><td><code>POST /api/resources</code> · <code>PATCH /api/resources/:id</code> · <code>DELETE /api/resources/:id</code></td><td>provider/admin; admin delete</td><td>New = pending moderation</td></tr>
+<tr><td><code>POST /api/bookings</code> · <code>GET /api/bookings</code> · <code>PATCH /api/bookings/:id</code></td><td>requester create; scoped lists</td><td>Actions: approve/reject/cancel</td></tr>
+<tr><td><code>POST /api/proposals</code> · <code>GET /api/proposals</code> · <code>PATCH /api/proposals/:id</code></td><td>requester create; scoped lists</td><td>Actions: accept/reject/withdraw</td></tr>
+<tr><td><code>GET /api/dashboard</code></td><td>any signed-in role</td><td>Role-scoped counts + recents</td></tr>
+<tr><td><code>GET /api/admin/moderation</code> · <code>GET /api/admin/users</code></td><td>admin/moderator; admin</td><td>Moderation queue; user list</td></tr>
+</tbody></table>
+<p>Errors are JSON: <code>{ "error": { "code": "...", "message": "..." } }</code> with correct HTTP status (400 validation, 401 unauthenticated, 403 forbidden/CSRF, 404, 409 conflict/overlap, 429 rate-limited).</p>
+</section>
+
+<section class="card" aria-labelledby="setupH">
+<h2 id="setupH">5. Setup &amp; deployment (Cloudflare free tier)</h2>
+<pre><code># 1. Create the D1 database (free tier: 5 GB, generous request limits)
+npx wrangler d1 create resourcebridge-edge-db
+#    → put the printed database_id into wrangler.toml (d1_databases)
+
+# 2. Apply schema + synthetic demo seed
+npx wrangler d1 execute resourcebridge-edge-db --file=edge/schema.sql
+npx wrangler d1 execute resourcebridge-edge-db --file=edge/seed.sql
+
+# 3. Deploy the Worker (entry: edge/src/index.js, binding: DB)
+npx wrangler deploy
+# Local:  npx wrangler dev   ·   Tests (no Cloudflare needed):
+cd edge && npm test</code></pre>
+<p>Free-tier fit: one Worker, one D1 database, no KV/Queues/R2, no external APIs, no build step — static pages are served by the Worker itself from <code>/assets/*</code> routes.</p>
+<h3>Tests</h3>
+<p><code>npm test</code> (Node 22) runs <code>node --test tests/</code>: an in-memory <code>node:sqlite</code> database applies the exact <code>schema.sql</code> + <code>seed.sql</code>, then exercises login/RBAC, search, matching scores, booking overlap on create <em>and</em> approve, proposals, moderation, dashboards, CSRF-header rejection, and both HTML pages. Fresh in-memory DB per test file ⇒ repeatable.</p>
+</section>
+
+<section class="card" aria-labelledby="discH">
+<h2 id="discH">6. Model &amp; dependency disclosures (truthful)</h2>
+<ul>
+<li><strong>Generative AI:</strong> this fallback codebase was drafted with assistance from an AI coding model (<strong>Muse Ember 1.1 Free</strong>, via the OpenCode CLI) working from the team's own brief and the competition checklist in <code>docs/competition.md</code>. All structure, schema, API, matching rules, seed data and tests were written/generated for this project in this session and reviewed by running the test suite. No code was copied from existing projects, templates or tutorials.</li>
+<li><strong>Runtime dependencies:</strong> none. No npm packages are bundled or imported by the Worker. Pages use only vanilla HTML/CSS/JS written for this project; no CDN, fonts, images or third-party APIs are loaded.</li>
+<li><strong>Tooling (not shipped):</strong> Wrangler CLI (via <code>npx</code>, official Cloudflare tool) for D1/Worker deployment; Node 22 built-ins (<code>node:sqlite</code>, <code>node:test</code>) for tests. Neither is a runtime dependency of the deployed Worker.</li>
+<li><strong>Data:</strong> every user, listing, booking and proposal shown is synthetic demo data invented for this MVP (<code>seed.sql</code>). Nothing here represents a real lender, borrower or transaction.</li>
+<li><strong>Platform:</strong> Cloudflare Workers + D1 provide hosting, TLS and the database. The team wrote all application code; Cloudflare supplies only the runtime.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="limH">
+<h2 id="limH">7. Known limitations — read before judging</h2>
+<ul>
+<li><strong>Demo-grade auth hardening:</strong> PBKDF2 + hashed session tokens + login throttling are implemented, but there is no email verification, password reset, MFA, or leaked-password check. Password policy is length-only (≥10).</li>
+<li><strong>Race window:</strong> overlap is checked then written; approval uses a conditional UPDATE, but booking <em>creation</em> is check-then-insert within one request. Under extreme concurrent load on a single resource, use a D1 transaction/queue lock before production.</li>
+<li><strong>No payments, deposits, messaging, maps, or identity verification.</strong> Prices are informational poisha amounts; delivery/handover is arranged outside the app.</li>
+<li><strong>No notifications:</strong> status changes appear on next page load / <code>GET /api/auth/me</code> poll; there is no email/push/SSE.</li>
+<li><strong>Moderation is human:</strong> new listings stay <em>pending</em> until a moderator/admin activates them; there is no automated content filter or image upload (text/tags only).</li>
+<li><strong>Matching is a transparent heuristic</strong> (documented weights above), not ML. It does not consider distance, ratings (none collected), or price beyond a small free-resource bonus.</li>
+<li><strong>Dates are UTC ISO-8601;</strong> the UI's <code>datetime-local</code> values are converted in the browser. Recurring bookings, calendars and iCal export are out of scope.</li>
+<li><strong>Free-tier ceilings:</strong> Worker request/CPU and D1 storage limits apply; the login-attempt table is never auto-pruned in this MVP.</li>
+<li><strong>Seed availability windows</strong> are fixed demo ranges in 2026–2027; after <code>2027-12-31</code> seeded resources stop matching dated searches until re-seeded.</li>
+</ul>
+</section>
+
+<section class="card" id="bn" aria-labelledby="bnH">
+<h2 id="bnH">বাংলা সারসংক্ষেপ</h2>
+<p>ResourceBridge হলো সম্প্রদায়ের সরঞ্জাম, হল ও মেন্টর সময় ভাগাভাগির একটি MVP। Cloudflare Worker + D1 দিয়ে তৈরি, কোনো রানটাইম লাইব্রেরি নেই। ভূমিকা অনুযায়ী (requester, provider, moderator, admin) সার্ভার-সাইড অনুমতি যাচাই হয়। বুকিং তৈরির সময় এবং অনুমোদনের সময় ওভারল্যাপ যাচাই করা হয় — ক্ষমতার বেশি হলে 409 এরর। ম্যাচিং স্কোরের প্রতিটি পয়েন্টের ব্যাখ্যা (কারণ) ইংরেজি ও বাংলায় দেখানো হয়।</p>
+<p>ডেমো অ্যাকাউন্ট (উপরে সারণি দেখুন): admin@resourcebridge.demo / AdminDemo!2026, moderator@resourcebridge.demo / ModeratorDemo!2026, provider@resourcebridge.demo / ProviderDemo!2026, requester@resourcebridge.demo / RequesterDemo!2026 — রেজিস্ট্রেশন ছাড়াই /app থেকে লগ ইন করা যাবে। সকল ডেটা সিন্থেটিক ডেমো ডেটা। সীমাবদ্ধতা: ইমেইল যাচাই, পেমেন্ট, নোটিফিকেশন ও ম্যাপ নেই; নতুন তালিকা মডারেশন অনুমোদনের পর সক্রিয় হয়।</p>
+<p>প্রকাশ: এই কোডটি Muse Ember 1.1 Free AI মডেলের সহায়তায় এই প্রকল্পের জন্যই লেখা হয়েছে; কোনো বাইরের প্রজেক্টের কোড কপি করা হয়নি। রানটাইম নির্ভরতা: শূন্য।</p>
+</section>
+`);
