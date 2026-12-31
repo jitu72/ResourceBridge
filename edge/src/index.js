@@ -20,7 +20,7 @@ import { HOME_HTML, APP_HTML, DOCS_HTML, APP_JS, STYLES_CSS } from './pages.js';
 import { rankMatches, peakConcurrentQuantity, estimateBDT, startedDays } from './matching.js';
 import { parseGeo, applyGeography } from './geo.js';
 import { extractRequirements } from './bridge-ai.js';
-import { MAPLIBRE_MJS, MAPLIBRE_CSS } from './maplibre-assets.js';
+import { MAPLIBRE_MJS, MAPLIBRE_CSS, MAPLIBRE_WORKER_MJS } from './maplibre-assets.js';
 
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -209,7 +209,7 @@ function htmlResponse(html) {
     headers: Object.assign({
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     }, SECURITY_HEADERS),
   });
 }
@@ -1237,6 +1237,9 @@ export async function handleRequest(req, env) {
     }
     if (path === '/assets/maplibre-gl.mjs') {
       return new Response(MAPLIBRE_MJS, { status: 200, headers: Object.assign({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable' }, SECURITY_HEADERS) });
+    }
+    if (path === '/assets/maplibre-gl-worker.mjs') {
+      return new Response(MAPLIBRE_WORKER_MJS, { status: 200, headers: Object.assign({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable' }, SECURITY_HEADERS) });
     }
     if (path === '/assets/maplibre-gl.css') {
       return new Response(MAPLIBRE_CSS, { status: 200, headers: Object.assign({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable' }, SECURITY_HEADERS) });
