@@ -340,6 +340,9 @@ export async function extractRequirements(env, query, fetchImpl = fetch) {
 
   const apiKey = resolveApiKey(env);
   if (!apiKey) return { requirements: fallback, aiStatus: 'disabled' };
+  // Configuration may explicitly select the model, but paid or unverified
+  // models are never accepted and never used as fallbacks.
+  if (env && env.OPENROUTER_MODEL && env.OPENROUTER_MODEL !== MODEL) return { requirements: fallback, aiStatus: 'disabled' };
 
   // Unsafe/empty input is never sent to the model.
   if (!sanitized) return { requirements: {}, aiStatus: 'unavailable' };
