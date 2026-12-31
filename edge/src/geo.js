@@ -30,7 +30,8 @@ export function applyGeography(matches, geo) {
   if (!geo || geo.lat === null || geo.lon === null) return matches;
   return matches.map((m, index) => {
     const r = m.resource || {};
-    const distanceKm = Number.isFinite(Number(r.latitude)) && Number.isFinite(Number(r.longitude))
+    const hasCoords = r.latitude !== null && r.latitude !== undefined && r.longitude !== null && r.longitude !== undefined;
+    const distanceKm = hasCoords && Number.isFinite(Number(r.latitude)) && Number.isFinite(Number(r.longitude))
       ? haversineKm(geo.lat, geo.lon, r.latitude, r.longitude) : null;
     return Object.assign({}, m, { distanceKm: distanceKm === null ? null : Math.round(distanceKm * 100) / 100, _geoIndex: index });
   }).filter((m) => m.distanceKm !== null && m.distanceKm <= geo.radiusKm)
