@@ -2,14 +2,24 @@
 
 An original **Cloudflare Worker + D1** implementation of ResourceBridge for Bangladesh community sharing: members list equipment, venues and mentor time; requesters search, get **explainable matches** (including organization profile, shared objectives and BDT budget), and book; providers approve; moderators moderate. Vanilla JavaScript throughout — **zero runtime npm dependencies**, free-tier friendly (one Worker + one D1 database, no KV/Queues/R2, no external APIs, no build step).
 
-Live pages: `/` (public directory), `/app` (workspace), `/docs` (documentation).
-API base: `/api/...`. Health: `/api/health`.
+Live (deployed and verified over HTTPS): https://resourcebridge-edge.2023100000453.workers.dev/
+— `/` (public directory), `/app` (workspace), `/docs` (documentation).
+API base: `/api/...`. Health: `/api/health` (verified `db: true`). Cloudflare
+D1 (`resourcebridge-edge-db`, APAC) is seeded; deployed via Wrangler **4.177.0**.
+Repo: https://github.com/jitu72/ResourceBridge · Context: `../PROJECT_CONTEXT.md`.
 
-Money is **Bangladesh taka in poisha** (100 poisha = BDT 1) everywhere in the UI and APIs (`price_per_day_bdt_poisha`, `budget_bdt_poisha`).
+Money is **Bangladesh taka in poisha** (100 poisha = BDT 1). DB columns are
+`*_poisha` (`price_per_day_poisha`, `market_rate_per_day_poisha`, `budget_poisha`);
+API/UI fields use `*_bdt_poisha` (`price_per_day_bdt_poisha`,
+`market_rate_per_day_bdt_poisha`, `budget_bdt_poisha`, `max_budget_bdt_poisha`) —
+both spellings are accepted on input.
 
 ## Demo credentials (pre-created — no registration needed)
 
-Synthetic judge accounts seeded by `seed.sql`; log in at `/app` immediately:
+Synthetic judge accounts seeded by `seed.sql`. To log in: open the live
+`/app` (or deploy locally), use the top “Log in to your workspace” form
+(email + password → **Log in**); switch accounts via **Log out** in the
+header. No registration needed:
 
 | Role | Email | Password |
 |---|---|---|
@@ -32,6 +42,9 @@ npm test            # node --test tests/*.test.mjs
 npm run check       # syntax check of the Worker sources
 ```
 
+Verified on **Node v22.23.4**: `npm test` = **38/38 pass**, `npm run check`
+passes. Playwright E2E and live smoke work is ongoing — no results claimed yet.
+
 `tests/helpers.mjs` wraps Node 22's built-in `node:sqlite` in a D1-compatible adapter, applies the exact `schema.sql` + `seed.sql` to a fresh in-memory database per test env, and drives the real Worker `fetch` handler. Coverage includes: demo logins and demo protection, wrong-password/rate-limit, registration rules, CSRF header, public search, listing moderation (including moderation-bypass regressions), **peak-concurrency booking races on create/approve including concurrent rival approvals**, scoped roles (moderator cannot approve bookings/accept proposals), organization profiles, explainable matching (scores/objectives/budget/actual remaining/estimated BDT savings), availability calendar, utilization, and the `/`, `/app`, `/docs` pages.
 
 ## Deploy to Cloudflare (free tier)
@@ -50,7 +63,7 @@ npx wrangler deploy
 # Local dev instead:  npx wrangler dev   (use --local on the d1 execute steps)
 ```
 
-Wrangler is invoked via `npx` (official Cloudflare CLI) — it is **not** a bundled dependency of this project and `npm install` is never required. This repo change made no deployment and used no external credentials.
+Wrangler is invoked via `npx` (official Cloudflare CLI) — it is **not** a bundled dependency of this project and `npm install` is never required. The live deployment above was made with Wrangler **4.177.0** (D1 schema + seed applied first, then `wrangler deploy`).
 
 ## Layout
 
@@ -70,21 +83,22 @@ edge/
 
 - **Sessions:** login verifies PBKDF2-HMAC-SHA256 (100k iterations, per-user salt), stores only the SHA-256 hash of a random session token server-side (7-day expiry, revoked on logout/suspension), and sets an `HttpOnly` cookie. Cookie-authenticated mutations must send `X-ResourceBridge-Action: 1`; 10 failed logins/10 min per email → `429`.
 - **Booking capacity (peak, atomic):** capacity is enforced at **peak concurrent** approved quantity inside the requested window, never by summing disjoint intervals (e.g. a 10-unit resource approved 6 in the morning + 6 in the afternoon has peak 6, so a whole-day request for 4 fits: 6+4=10). Creation is a single atomic `INSERT … SELECT … WHERE NOT EXISTS (over-capacity probe)` and approval a single conditional `UPDATE … WHERE status='pending' AND NOT EXISTS (…)` on D1/SQLite, so there is no JS check-then-write race: the second of two concurrent rival approvals matches 0 rows and returns `409`, staying pending. The probe checks the window start plus every overlapping approved booking's start instant against the resource's *current* total quantity. Pending bookings do not reserve units — provider approval arbitrates them.
-- **Matching:** base score = category (≤40) + keywords (≤30) + location (≤20) + availability (≤15) + free bonus (5) + capacity-at-peak (≤10); when supplied, shared objectives add ≤20 and budget fit ≤10 (max 120–150). Every point returns a bilingual reason. `GET /api/matches` accepts `organization_id` (district/objectives/BDT budget from the profile), explicit `objectives`/`max_budget_bdt_poisha`, and returns actual remaining availability (`availableQuantity`/`peakBookedQuantity`), `estimatedCostBdtPoisha`, and `estimatedSavingsBdtPoisha`. **Savings are a clearly labelled estimate**: `(typical market rate − listed price) × units × started days`, using the seeded/provider-declared market benchmark — never a billing figure, and never scored. Resources outside the window, over budget, or short at peak are excluded.
+- **Matching:** base score (max 120) = category (40 exact / 20 partial) + keywords (≤30, 10 per hit) + location (≤20) + availability (≤15; 5 when no dates supplied) + free bonus (5) + capacity-at-peak (≤10); shared objectives (≤20) and budget fit (≤10) are added **only when supplied**, raising maxScore to ≤150 accordingly. Every point returns a bilingual reason. `GET /api/matches` accepts `organization_id` (district/objectives/BDT budget from the profile), explicit `objectives`/`max_budget_bdt_poisha`, and returns actual remaining availability (`availableQuantity`/`peakBookedQuantity`), `estimatedCostBdtPoisha`, and `estimatedSavingsBdtPoisha`. **Savings are a clearly labelled estimate**: `(typical market rate − listed price) × units × started days`, using the seeded/provider-declared market benchmark — never a billing figure, and never scored. Resources outside the window, over budget, or short at peak are excluded.
 - **Organizations:** signed-in users create organization profiles (school/college/university/NGO/community centre/youth club/clinic/library/other — seeded examples include a Dhaka community learning centre, a Sylhet youth coding club and a Chattogram school science club) with district, description, shared objectives and a BDT budget. Profiles are publicly listable; only the owner (or admin) can edit. Single-owner in this MVP — no multi-member org RBAC.
-- **Calendar & utilization:** `GET /api/resources/:id/availability?from=&to=` returns per-day (UTC, ≤62 days) remaining = total − peak booked. `GET /api/stats/utilization?from=&to=` (≤366 days) returns per-resource utilization % plus total labelled estimated BDT savings for approved bookings in range. The dashboard also exposes scoped estimated savings.
+- **Calendar & utilization (panels in `/app` workspace after login, not API-only):** the Availability calendar panel calls `GET /api/resources/:id/availability?from=&to=` (per-day UTC, ≤62 days, remaining = total − peak booked). The Utilisation panel calls `GET /api/stats/utilization?from=&to=` (≤366 days; per-resource utilization % plus total labelled estimated BDT savings). Organisation profiles likewise have a create/list panel in `/app`. The dashboard also exposes scoped estimated savings.
 - **Moderation:** provider listings start `pending`; only admin/moderator can activate/suspend. Providers may only pause their own active listing or resume their own paused listing **without edits**; a substantive provider edit to a live/paused listing sends it back to `pending` for re-moderation (no bait-and-switch, no suspended→paused→active bypass), and quantity cannot shrink below peak approved concurrency. Only the owning provider approves/rejects bookings or accepts proposals; moderators/admins may cancel bookings and reject proposals for safety but cannot act on a provider's behalf. Admins additionally list/suspend (non-demo, non-admin) users and hard-delete (non-demo) listings.
 
 ## D1 / SQLite compatibility
 
-Only core SQLite is used through D1 prepared statements: parameter-bound queries, `INSERT … SELECT`, conditional `UPDATE` with `EXISTS`/`UNION`/`GROUP BY … HAVING` probe subqueries, and `LIMIT/OFFSET`. Guarded writes are each **one atomic statement**, so safety does not rely on interactive multi-statement transactions (not exposed by D1 like a classic SQL client) or on `db.batch()`. The exact `schema.sql` and the same statements execute under Node 22 `node:sqlite` in the test harness, which regression-tests the SQL locally without a Cloudflare account. Verified locally against SQLite; not tested against a live D1 instance in this change (no deployment was performed).
+Only core SQLite is used through D1 prepared statements: parameter-bound queries, `INSERT … SELECT`, conditional `UPDATE` with `EXISTS`/`UNION`/`GROUP BY … HAVING` probe subqueries, and `LIMIT/OFFSET`. Guarded writes are each **one atomic statement**, so safety does not rely on interactive multi-statement transactions (not exposed by D1 like a classic SQL client) or on `db.batch()`. The exact `schema.sql` and the same statements execute under Node 22 `node:sqlite` in the test harness, which regression-tests the SQL locally without a Cloudflare account. The same schema/seed are also deployed on live D1 (APAC) and `/api/health` reports `db: true`; Playwright E2E and live smoke checks are ongoing (no results claimed yet).
 
 ## Disclosures (also in `/docs`)
 
-- **Generative AI:** this codebase was drafted with assistance from an AI coding model (**Muse Ember 1.1 Free**, via the OpenCode CLI) from the team's brief and `docs/competition.md`. All code, schema, seed data and tests were written/generated for this project in this session and verified by the test suite. No code was copied from existing projects or templates.
-- **Dependencies:** none at runtime. No npm packages, CDNs, fonts, images, or third-party APIs/datasets are used or loaded by the Worker.
-- **Tooling (not shipped):** Wrangler CLI via `npx` for deployment; Node 22 built-ins (`node:sqlite`, `node:test`) for tests.
-- **Data:** all users/listings/bookings/organizations are synthetic demo data (`seed.sql`), including demo market-rate benchmarks used only for the labelled savings estimate.
+- **Human team:** supplied the team brief/requirements (the only specific human contribution documented here); the human Team Leader owns the portal submission. No other human-coding claim is made.
+- **Generative AI / orchestration:** Codex GPT-6 — orchestration/deployment. OpenCode CLI **2.4.1** — `opencode/muse-ember-1.1-free` (Muse Ember 1.1 Free): shipped Worker, unit tests, docs, demo script and smoke work; `opencode/flint-v1.1-free`: Playwright work (ongoing, no results claimed yet); `opencode/crux-alpha-free`: alternate Next.js draft **discarded unused — no contribution to the shipped app**. All shipped code, schema, seed and tests were written/generated for this project; no code copied from existing projects/templates.
+- **Dependencies:** none at runtime. No npm packages, CDNs, webfonts, images, or third-party APIs/datasets are used or loaded by the Worker (pages/assets are project-authored vanilla HTML/CSS/JS served from `/assets/*`).
+- **Tooling (not shipped):** Wrangler **4.177.0** via `npx` for deployment; Node ≥22 built-ins (`node:sqlite`, `node:test`; verified v22.23.4) for tests.
+- **Data:** all users/listings/bookings/organizations are synthetic demo data (`seed.sql`), including invented market-rate benchmarks used only for the labelled savings/cost estimates (never billing).
 
 ## Known limitations
 
