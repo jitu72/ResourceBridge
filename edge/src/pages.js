@@ -418,7 +418,7 @@ if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded
 function pageShell(title, mainHtml, extraHead) {
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     + '<title>' + title + ' — ResourceBridge</title>\n<meta name="description" content="ResourceBridge: community sharing of equipment, venues and skills with checked bookings and explainable matching.">\n'
-    + '<link rel="stylesheet" href="/assets/styles.css">\n<script src="/assets/app.js" defer></script>\n' + (extraHead || '')
+    + '<link rel="stylesheet" href="/assets/styles.css?v=20261231-5">\n<script src="/assets/app.js?v=20261231-5" defer></script>\n' + (extraHead || '')
     + '</head>\n<body>\n<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>\n'
     + '<header class="site"><div class="bar"><a class="logo" href="/">ResourceBridge</a>'
     + '<nav class="main" aria-label="Main"><a href="/#directory" data-i18n="browse">Browse resources</a><a href="/app" data-i18n="app">Open workspace</a><a href="/docs" data-i18n="docs">Documentation</a>'
