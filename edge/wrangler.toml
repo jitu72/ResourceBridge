@@ -16,7 +16,7 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "resourcebridge-edge-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "e5d9d7c8-9abf-437d-a7de-19e00b4951f8"
 
 [vars]
 # Public demo mode banner flag consumed by /api/health only.

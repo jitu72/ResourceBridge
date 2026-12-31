@@ -130,7 +130,7 @@ test('rbac: requester cannot create listings; provider listing starts pending; m
   const prov = await login(env, DEMO.provider.email, DEMO.provider.password);
   const created = await call(env, 'POST', '/api/resources', {
     token: prov.token,
-    body: { title: 'Test folding tables', category: 'venue', description: 'For events', location: 'Dhaka', tags: 'tables', quantity: 10, price_per_day_cents: 0 },
+    body: { title: 'Test folding tables', category: 'venue', description: 'For events', location: 'Dhaka', tags: 'tables', quantity: 10, price_per_day_bdt_poisha: 0 },
   });
   assert.equal(created.status, 201);
   assert.equal(created.data.resource.status, 'pending');
@@ -348,11 +348,22 @@ test('moderation: queue visible to moderator, listing suspension hides publicly,
   assert.ok(users.data.users.some((u) => u.email === DEMO.admin.email));
   assert.ok(!JSON.stringify(users.data.users).includes('password_hash'));
 
-  // Admin suspends requester2; existing session and new login both stop working.
-  const req2 = await login(env, DEMO.requester2.email, DEMO.requester2.password);
-  const susp = await call(env, 'PATCH', '/api/admin/users/' + req2.user.id, { token: admin.token, body: { status: 'suspended' } });
+  // Demo judge accounts are protected: admin cannot suspend requester2 (demo).
+  const reqDemo2 = await login(env, DEMO.requester2.email, DEMO.requester2.password);
+  const suspDemo = await call(env, 'PATCH', '/api/admin/users/' + reqDemo2.user.id, { token: admin.token, body: { status: 'suspended' } });
+  assert.equal(suspDemo.status, 403);
+  assert.equal(suspDemo.data.error.code, 'protected_demo_account');
+  const meDemoStill = await call(env, 'GET', '/api/auth/me', { token: reqDemo2.token });
+  assert.equal(meDemoStill.status, 200, 'protected demo account keeps working after failed suspension');
+
+  // A non-demo account can still be suspended; session stops working.
+  const reg = await call(env, 'POST', '/api/auth/register', { csrf: false, body: { name: 'Temp Requester', email: 'tempreq@resourcebridge.demo', password: 'TempReqDemo!2026', role: 'requester' } });
+  assert.equal(reg.status, 201);
+  const tempUser = reg.data.user;
+  const tempLogin = await login(env, 'tempreq@resourcebridge.demo', 'TempReqDemo!2026');
+  const susp = await call(env, 'PATCH', '/api/admin/users/' + tempUser.id, { token: admin.token, body: { status: 'suspended' } });
   assert.equal(susp.status, 200);
-  const meAfter = await call(env, 'GET', '/api/auth/me', { token: req2.token });
+  const meAfter = await call(env, 'GET', '/api/auth/me', { token: tempLogin.token });
   assert.equal(meAfter.status, 401);
 });
 
@@ -362,4 +373,204 @@ test('health endpoint reports db connectivity', async () => {
   assert.equal(h.status, 200);
   assert.equal(h.data.ok, true);
   assert.equal(h.data.db, true);
+});
+
+test('peak concurrency: disjoint approved bookings do not sum (create+approve whole-day request fits)', async () => {
+  const env = createTestEnv();
+  const req = await login(env, DEMO.requester.email, DEMO.requester.password);
+  const owner = await login(env, DEMO.provider2.email, DEMO.provider2.password); // owns resource 3 (laptops qty 10)
+  async function createApprove(start, end, qty) {
+    const c = await call(env, 'POST', '/api/bookings', { token: req.token, body: { resource_id: 3, start_at: start, ends_at: end, quantity: qty } });
+    assert.equal(c.status, 201, c.text);
+    const a = await call(env, 'PATCH', '/api/bookings/' + c.data.booking.id, { token: owner.token, body: { action: 'approve' } });
+    assert.equal(a.status, 200, a.text);
+    return c.data.booking.id;
+  }
+  // Morning qty6 + afternoon qty6 are disjoint (touch at 12:00): peak is 6, not 12.
+  await createApprove('2027-01-15T09:00:00.000Z', '2027-01-15T12:00:00.000Z', 6);
+  await createApprove('2027-01-15T12:00:00.000Z', '2027-01-15T17:00:00.000Z', 6);
+  // Whole-day qty5 would make peak 6+5=11 > 10 at some instant: atomic create rejects.
+  const tooBig = await call(env, 'POST', '/api/bookings', {
+    token: req.token,
+    body: { resource_id: 3, start_at: '2027-01-15T08:00:00.000Z', ends_at: '2027-01-15T18:00:00.000Z', quantity: 5 },
+  });
+  assert.equal(tooBig.status, 409);
+  assert.equal(tooBig.data.error.code, 'overlap');
+  // Whole-day qty4 fits exactly at peak: 6+4=10. Old sum logic (12+4) wrongly rejected this.
+  const fitsId = await createApprove('2027-01-15T08:00:00.000Z', '2027-01-15T18:00:00.000Z', 4);
+  assert.ok(fitsId > 0);
+});
+
+test('race: concurrent approvals of rival pending bookings - exactly one wins atomically', async () => {
+  const env = createTestEnv();
+  const req = await login(env, DEMO.requester.email, DEMO.requester.password);
+  const req2 = await login(env, DEMO.requester2.email, DEMO.requester2.password);
+  const prov = await login(env, DEMO.provider.email, DEMO.provider.password); // owns hall qty1
+  const mk = async (token) => {
+    const c = await call(env, 'POST', '/api/bookings', { token: token, body: { resource_id: 1, start_at: '2027-02-02T10:00:00.000Z', ends_at: '2027-02-02T11:00:00.000Z', quantity: 1 } });
+    assert.equal(c.status, 201, c.text);
+    return c.data.booking.id;
+  };
+  const idA = await mk(req.token);
+  const idB = await mk(req2.token);
+  const results = await Promise.all([
+    call(env, 'PATCH', '/api/bookings/' + idA, { token: prov.token, body: { action: 'approve' } }),
+    call(env, 'PATCH', '/api/bookings/' + idB, { token: prov.token, body: { action: 'approve' } }),
+  ]);
+  const statuses = results.map((r) => r.status).sort();
+  assert.deepEqual(statuses, [200, 409]);
+  const loser = results.find((r) => r.status === 409);
+  assert.equal(loser.data.error.code, 'overlap');
+  const list = await call(env, 'GET', '/api/bookings?resource_id=1&limit=100', { token: prov.token }).catch(async () => call(env, 'GET', '/api/bookings', { token: prov.token }));
+  const mine = (await call(env, 'GET', '/api/bookings', { token: prov.token })).data.bookings.filter((b) => b.resource_id === 1 && b.start_at.startsWith('2027-02-02'));
+  assert.equal(mine.filter((b) => b.status === 'approved').length, 1);
+  assert.equal(mine.filter((b) => b.status === 'pending').length, 1);
+  void list;
+});
+
+test('moderation bypass: owner cannot reactivate suspended listing or edit-live without re-moderation', async () => {
+  const env = createTestEnv();
+  const prov = await login(env, DEMO.provider.email, DEMO.provider.password); // owns resource 2
+  const mod = await login(env, DEMO.moderator.email, DEMO.moderator.password);
+  const susp = await call(env, 'PATCH', '/api/resources/2', { token: mod.token, body: { status: 'suspended' } });
+  assert.equal(susp.status, 200);
+  // Bypass chain attempts by owner: suspended->active and suspended->paused must both fail.
+  for (const st of ['active', 'paused']) {
+    const attempt = await call(env, 'PATCH', '/api/resources/2', { token: prov.token, body: { status: st } });
+    assert.equal(attempt.status, 403, 'owner suspended->' + st + ' must be 403');
+  }
+  const modBack = await call(env, 'PATCH', '/api/resources/2', { token: mod.token, body: { status: 'active' } });
+  assert.equal(modBack.status, 200);
+  // Bait-and-switch edit on live listing: content change sends it back to pending.
+  const edited = await call(env, 'PATCH', '/api/resources/2', { token: prov.token, body: { title: 'Renamed projector hire' } });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.data.resource.status, 'pending');
+  const pub = await call(env, 'GET', '/api/resources?q=Renamed');
+  assert.equal(pub.data.resources.length, 0, 'edited listing hidden until re-moderated');
+  const reapproved = await call(env, 'PATCH', '/api/resources/2', { token: mod.token, body: { status: 'active' } });
+  assert.equal(reapproved.status, 200);
+  // Pause then resume-WITH-edits is forbidden; plain resume works.
+  const paused = await call(env, 'PATCH', '/api/resources/2', { token: prov.token, body: { status: 'paused' } });
+  assert.equal(paused.status, 200);
+  const resumeEdit = await call(env, 'PATCH', '/api/resources/2', { token: prov.token, body: { status: 'active', title: 'Sneaky resume edit' } });
+  assert.equal(resumeEdit.status, 403);
+  const resumed = await call(env, 'PATCH', '/api/resources/2', { token: prov.token, body: { status: 'active' } });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.data.resource.status, 'active');
+});
+
+test('resource quantity cannot shrink below peak approved concurrency', async () => {
+  const env = createTestEnv();
+  const req = await login(env, DEMO.requester.email, DEMO.requester.password);
+  const prov = await login(env, DEMO.provider.email, DEMO.provider.password);
+  const c = await call(env, 'POST', '/api/bookings', { token: req.token, body: { resource_id: 2, start_at: '2027-03-01T09:00:00.000Z', ends_at: '2027-03-01T12:00:00.000Z', quantity: 3 } });
+  assert.equal(c.status, 201);
+  const a = await call(env, 'PATCH', '/api/bookings/' + c.data.booking.id, { token: prov.token, body: { action: 'approve' } });
+  assert.equal(a.status, 200, a.text);
+  const shrink = await call(env, 'PATCH', '/api/resources/2', { token: prov.token, body: { quantity: 2 } });
+  assert.equal(shrink.status, 409);
+});
+
+test('demo protection: seeded demo resources cannot be hard-deleted; non-demo can', async () => {
+  const env = createTestEnv();
+  const admin = await login(env, DEMO.admin.email, DEMO.admin.password);
+  const delDemo = await call(env, 'DELETE', '/api/resources/2', { token: admin.token });
+  assert.equal(delDemo.status, 403);
+  assert.equal(delDemo.data.error.code, 'protected_demo_resource');
+  const stillThere = await call(env, 'GET', '/api/resources/2');
+  assert.equal(stillThere.status, 200);
+  const prov = await login(env, DEMO.provider.email, DEMO.provider.password);
+  const created = await call(env, 'POST', '/api/resources', { token: prov.token, body: { title: 'Disposable tables', category: 'venue', quantity: 2, price_per_day_bdt_poisha: 1000 } });
+  assert.equal(created.status, 201);
+  const delNew = await call(env, 'DELETE', '/api/resources/' + created.data.resource.id, { token: admin.token });
+  assert.equal(delNew.status, 200);
+});
+
+test('roles scoped: moderator cannot approve booking or accept proposal, can cancel/reject', async () => {
+  const env = createTestEnv();
+  const mod = await login(env, DEMO.moderator.email, DEMO.moderator.password);
+  const approveSeeded = await call(env, 'PATCH', '/api/bookings/2', { token: mod.token, body: { action: 'approve' } });
+  assert.equal(approveSeeded.status, 403);
+  const cancelSeeded = await call(env, 'PATCH', '/api/bookings/2', { token: mod.token, body: { action: 'cancel' } });
+  assert.equal(cancelSeeded.status, 200);
+  const req = await login(env, DEMO.requester.email, DEMO.requester.password);
+  const prop = await call(env, 'POST', '/api/proposals', { token: req.token, body: { title: 'Scoped proposal', resource_id: 2 } });
+  assert.equal(prop.status, 201);
+  const modAccept = await call(env, 'PATCH', '/api/proposals/' + prop.data.proposal.id, { token: mod.token, body: { action: 'accept' } });
+  assert.equal(modAccept.status, 403);
+  const modReject = await call(env, 'PATCH', '/api/proposals/' + prop.data.proposal.id, { token: mod.token, body: { action: 'reject' } });
+  assert.equal(modReject.status, 200);
+});
+
+test('organizations + matching: org district/objectives/budget, actual remaining, estimated savings', async () => {
+  const env = createTestEnv();
+  const req = await login(env, DEMO.requester.email, DEMO.requester.password);
+  const req2 = await login(env, DEMO.requester2.email, DEMO.requester2.password);
+  const org = await call(env, 'POST', '/api/organizations', {
+    token: req.token,
+    body: { name: 'Mirpur Learning Circle', org_type: 'community_centre', district: 'Dhaka', description: 'Weekend classes', shared_objectives: 'projector classroom presentation', budget_bdt_poisha: 1000000 },
+  });
+  assert.equal(org.status, 201, org.text);
+  assert.equal(org.data.organization.budget_bdt_poisha, 1000000);
+  const orgId = org.data.organization.id;
+  const list = await call(env, 'GET', '/api/organizations?district=Dhaka');
+  assert.ok(list.data.organizations.some((o) => o.id === orgId));
+  const patchOther = await call(env, 'PATCH', '/api/organizations/' + orgId, { token: req2.token, body: { district: 'Sylhet' } });
+  assert.equal(patchOther.status, 403);
+  const patchOwner = await call(env, 'PATCH', '/api/organizations/' + orgId, { token: req.token, body: { description: 'Updated description' } });
+  assert.equal(patchOwner.status, 200);
+
+  const m = await call(env, 'GET', '/api/matches?organization_id=' + orgId + '&category=equipment&quantity=1&start_at=2027-03-01T09:00:00.000Z&ends_at=2027-03-01T17:00:00.000Z');
+  assert.equal(m.status, 200, m.text);
+  const top = m.data.matches[0];
+  assert.equal(top.resource.id, 2);
+  assert.ok(top.breakdown.objectives > 0, 'objective keywords scored');
+  assert.equal(top.breakdown.budget, 10);
+  assert.equal(top.maxScore, 150);
+  assert.equal(top.availableQuantity, 4);
+  assert.equal(top.peakBookedQuantity, 0);
+  assert.equal(top.estimatedCostBdtPoisha, 50000);
+  assert.equal(top.estimatedSavingsBdtPoisha, 30000); // (BDT800 market - BDT500) x 1 x 1 day, estimate
+  assert.equal(top.savingsIsEstimate, true);
+  assert.equal(m.data.savingsIsEstimate, true);
+
+  // Actual remaining on seeded approved day: projector qty4, 1 approved 2027-01-10.
+  const busy = await call(env, 'GET', '/api/matches?q=projector&quantity=1&start_at=2027-01-10T09:00:00.000Z&ends_at=2027-01-10T17:00:00.000Z');
+  const proj = busy.data.matches.find((x) => x.resource.id === 2);
+  assert.ok(proj);
+  assert.equal(proj.peakBookedQuantity, 1);
+  assert.equal(proj.availableQuantity, 3);
+
+  // Over a tiny BDT cap the projector is excluded with budget reason server-side.
+  const over = await call(env, 'GET', '/api/matches?q=projector&quantity=1&max_budget_bdt_poisha=10000&start_at=2027-03-01T09:00:00.000Z&ends_at=2027-03-01T17:00:00.000Z');
+  assert.ok(!over.data.matches.some((x) => x.resource.id === 2), 'over-budget projector excluded');
+});
+
+test('availability calendar + utilization + clearly labelled estimated BDT savings', async () => {
+  const env = createTestEnv();
+  const cal = await call(env, 'GET', '/api/resources/2/availability?from=2027-01-10&to=2027-01-12');
+  assert.equal(cal.status, 200, cal.text);
+  assert.equal(cal.data.days.length, 2);
+  assert.equal(cal.data.days[0].date, '2027-01-10');
+  assert.equal(cal.data.days[0].peakBookedQuantity, 1);
+  assert.equal(cal.data.days[0].remainingQuantity, 3);
+  assert.equal(cal.data.days[1].remainingQuantity, 4);
+  const tooLong = await call(env, 'GET', '/api/resources/2/availability?from=2027-01-01&to=2027-04-01');
+  assert.equal(tooLong.status, 400);
+
+  const util = await call(env, 'GET', '/api/stats/utilization?from=2027-01-01T00:00:00.000Z&to=2027-02-01T00:00:00.000Z');
+  assert.equal(util.status, 200, util.text);
+  assert.equal(util.data.savingsIsEstimate, true);
+  assert.equal(util.data.estimatedSavingsBdtPoisha, 30000);
+  const proj = util.data.resources.find((r) => r.resource_id === 2);
+  assert.ok(proj);
+  // 8 booked hours = 1/3 unit-day over 4 units x 31 days = 124 unit-days -> 0.27%
+  assert.equal(proj.utilizationPercent, 0.27);
+  assert.equal(proj.bookedUnitDays, 0.33);
+
+  const req = await login(env, DEMO.requester.email, DEMO.requester.password);
+  const dash = await call(env, 'GET', '/api/dashboard', { token: req.token });
+  assert.equal(dash.data.estimatedSavingsBdtPoisha, 30000);
+  assert.equal(dash.data.savingsIsEstimate, true);
+  assert.equal(dash.data.recentBookings[0].estimatedSavingsBdtPoisha >= 0, true);
 });

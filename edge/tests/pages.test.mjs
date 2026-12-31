@@ -20,7 +20,7 @@ test('GET /app serves workspace with login, dashboards, moderation and admin pan
   const env = createTestEnv();
   const r = await call(env, 'GET', '/app');
   assert.equal(r.status, 200);
-  for (const needle of ['id="loginForm"', 'id="workspace"', 'id="dashboardCards"', 'id="matchForm"', 'id="bookingForm"', 'id="resourceForm"', 'id="proposalForm"', 'id="moderationPanel"', 'id="adminPanel"', 'id="status"']) {
+  for (const needle of ['id="loginForm"', 'id="workspace"', 'id="dashboardCards"', 'id="matchForm"', 'id="bookingForm"', 'id="resourceForm"', 'id="proposalForm"', 'id="moderationPanel"', 'id="adminPanel"', 'id="status"', 'id="orgForm"', 'id="orgList"', 'id="matchOrg"', 'id="calendarForm"', 'id="calendarResource"', 'id="calendarResults"', 'id="utilForm"', 'id="utilResults"', 'data-i18n-aria="loadCalendar"']) {
     assert.ok(r.text.includes(needle), 'missing ' + needle);
   }
 });
@@ -38,7 +38,7 @@ test('GET /docs is public and contains credentials, disclosures and limitations'
     'Runtime dependencies',
     'Known limitations',
     'PBKDF2',
-    '409',
+    '409', 'peak', 'BDT', 'estimated', 'protected', 'poisha',
   ]) {
     assert.ok(r.text.includes(needle), 'docs missing: ' + needle);
   }
@@ -55,6 +55,14 @@ test('assets are served with correct content types', async () => {
   assert.equal(css.status, 200);
   assert.match(css.res.headers.get('content-type') || '', /text\/css/);
   assert.match(css.text, /:focus-visible|focus-visible/);
+  assert.match(css.text, /prefers-reduced-motion/);
+  assert.match(js.text, /BDT/);
+  assert.match(js.text, /organizations/);
+  assert.match(js.text, /availability/);
+  assert.match(js.text, /utilization/);
+  assert.match(js.text, /\u0989\u09aa\u09b2\u09ac\u09cd\u09a7\u09a4\u09be/); // Bengali calendar label present
+  assert.ok(!js.text.includes('USD'), 'no US currency label in client JS');
+  assert.match(js.text, /price_per_day_bdt_poisha:Number/, 'client sends BDT poisha field');
 });
 
 test('unknown api route -> 404 JSON error shape', async () => {

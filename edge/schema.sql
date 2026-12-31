@@ -46,7 +46,11 @@ CREATE TABLE IF NOT EXISTS resources (
   location          TEXT NOT NULL DEFAULT '',
   tags              TEXT NOT NULL DEFAULT '',
   quantity          INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
-  price_per_day_cents INTEGER NOT NULL DEFAULT 0 CHECK (price_per_day_cents >= 0),
+  -- Money is Bangladesh taka in poisha (100 poisha = BDT 1), Bangladesh currency only.
+  price_per_day_poisha INTEGER NOT NULL DEFAULT 0 CHECK (price_per_day_poisha >= 0),
+  -- Provider-declared typical market rate/day in poisha; used ONLY for the
+  -- clearly-labelled estimated-savings figure, never for billing.
+  market_rate_per_day_poisha INTEGER NOT NULL DEFAULT 0 CHECK (market_rate_per_day_poisha >= 0),
   available_from    TEXT,
   available_to      TEXT,
   status            TEXT NOT NULL DEFAULT 'pending'
@@ -89,7 +93,7 @@ CREATE TABLE IF NOT EXISTS proposals (
   title        TEXT NOT NULL,
   message      TEXT NOT NULL DEFAULT '',
   needed_by    TEXT,
-  budget_cents INTEGER NOT NULL DEFAULT 0 CHECK (budget_cents >= 0),
+  budget_poisha INTEGER NOT NULL DEFAULT 0 CHECK (budget_poisha >= 0),
   status       TEXT NOT NULL DEFAULT 'open'
                CHECK (status IN ('open','accepted','rejected','withdrawn')),
   created_at   TEXT NOT NULL DEFAULT (datetime('now')),
@@ -98,3 +102,23 @@ CREATE TABLE IF NOT EXISTS proposals (
 CREATE INDEX IF NOT EXISTS idx_proposals_requester ON proposals(requester_id);
 CREATE INDEX IF NOT EXISTS idx_proposals_provider ON proposals(provider_id);
 CREATE INDEX IF NOT EXISTS idx_proposals_status ON proposals(status);
+
+-- Organization profiles (Bangladesh institutions/community groups).
+-- One owning account administers the profile in this MVP; the profile carries
+-- a district, shared objectives text and a planning budget (BDT poisha) that
+-- the matcher can use. Multi-member org RBAC is NOT implemented (see docs).
+CREATE TABLE IF NOT EXISTS organizations (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name             TEXT NOT NULL,
+  org_type         TEXT NOT NULL DEFAULT 'other'
+                   CHECK (org_type IN ('school','college','university','ngo','community_centre','youth_club','clinic','library','other')),
+  district         TEXT NOT NULL DEFAULT '',
+  description      TEXT NOT NULL DEFAULT '',
+  shared_objectives TEXT NOT NULL DEFAULT '',
+  budget_poisha    INTEGER NOT NULL DEFAULT 0 CHECK (budget_poisha >= 0),
+  created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_organizations_owner ON organizations(owner_id);
+CREATE INDEX IF NOT EXISTS idx_organizations_district ON organizations(district);
