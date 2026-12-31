@@ -329,12 +329,23 @@ function showWorkspace(){
 function val(id){ var el=document.getElementById(id); return el?el.value.trim():""; }
 function initExplorer(){
   var form=document.getElementById("explorerForm"); if(!form) return;
-  var state={zoom:7,lat:23.8,lon:90.4,matches:[]};
+  var state={zoom:7,lat:23.8,lon:90.4,matches:[]}; var mlMap=null; var mlMarkers=[];
+  if(window.maplibregl){
+    mlMap=new window.maplibregl.Map({container:'mapCanvas',style:'https://tiles.openfreemap.org/styles/liberty',center:[90.4,23.8],zoom:6,attributionControl:false});
+    mlMap.addControl(new window.maplibregl.NavigationControl(),'top-right');
+    mlMap.addControl(new window.maplibregl.AttributionControl({compact:true}),'bottom-right');
+    mlMap.on('error',function(){setStatus('The street map provider is unavailable. Resource results remain usable.',true);});
+  }
   function project(lat,lon){var x=(lon+180)/360*256*Math.pow(2,state.zoom), y=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*256*Math.pow(2,state.zoom);return [x,y];}
   function render(data){
     state.matches=data.matches||[]; var list=document.getElementById("explorerResults"), canvas=document.getElementById("mapCanvas");
     if(!state.matches.length){list.innerHTML='<p>No resources match the verified filters. The list remains available if map tiles fail.</p>';canvas.innerHTML='<p class="map-empty">No mappable results.</p>';return;}
     list.innerHTML=state.matches.map(function(m){var r=m.resource||{};return '<article class="card"><h3>'+esc(r.title)+'</h3><p class="meta">'+esc(r.institution_name||'Synthetic institution')+' · '+esc(r.category||'')+' · '+esc(r.location||'')+'</p><p>'+esc(m.distanceKm==null?'Enter coordinates for straight-line distance':m.distanceKm+' km straight-line')+' · '+esc(money(r.price_per_day_bdt_poisha||0))+' · score '+esc(m.score)+'</p><a class="btn secondary" href="/app?resource='+encodeURIComponent(r.id)+'">View details</a></article>';}).join('');
+    if(mlMap){
+      mlMarkers.forEach(function(x){x.remove();}); mlMarkers=[]; var bounds=new window.maplibregl.LngLatBounds();
+      state.matches.forEach(function(m,i){var r=m.resource||{};if(!Number.isFinite(Number(r.latitude))||!Number.isFinite(Number(r.longitude)))return;var popup=new window.maplibregl.Popup({offset:18}).setHTML('<strong>'+esc(r.title)+'</strong><br>'+esc(r.institution_name||'Institution')+'<br>'+esc(r.category||'')+' · '+esc(m.distanceKm==null?'Distance requires a selected location':m.distanceKm+' km straight-line')+'<br><a href="/app?resource='+encodeURIComponent(r.id)+'">View details</a>');var marker=new window.maplibregl.Marker({color:'#b42318'}).setLngLat([Number(r.longitude),Number(r.latitude)]).setPopup(popup).addTo(mlMap);mlMarkers.push(marker);bounds.extend([Number(r.longitude),Number(r.latitude)]);});
+      if(!bounds.isEmpty())mlMap.fitBounds(bounds,{padding:45,maxZoom:10}); setTimeout(function(){mlMap.resize();},50); return;
+    }
     canvas.innerHTML=''; var center=project(state.lat,state.lon); var tileZoom=Math.min(state.zoom,6); var tileScale=256*Math.pow(2,tileZoom); var tileCenter=[(state.lon+180)/360*tileScale,(1-Math.log(Math.tan(state.lat*Math.PI/180)+1/Math.cos(state.lat*Math.PI/180))/Math.PI)/2*tileScale]; var tx=Math.floor(tileCenter[0]/256),ty=Math.floor(tileCenter[1]/256); for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){var im=document.createElement('img');im.alt='OpenFreeMap geographic basemap';im.loading='lazy';im.src='https://tiles.openfreemap.org/natural_earth/ne2sr/'+tileZoom+'/'+(tx+dx)+'/'+(ty+dy)+'.png';im.style.position='absolute';im.style.width='256px';im.style.height='256px';im.style.left=(dx*256+canvas.clientWidth/2-128)+'px';im.style.top=(dy*256+canvas.clientHeight/2-128)+'px';im.onerror=function(){this.remove();};canvas.appendChild(im);} state.matches.forEach(function(m){var r=m.resource||{};if(!Number.isFinite(Number(r.latitude)))return;var p=project(Number(r.latitude),Number(r.longitude)), el=document.createElement('button');el.className='map-marker';el.type='button';el.style.left=(p[0]-center[0]+canvas.clientWidth/2-9)+'px';el.style.top=(p[1]-center[1]+canvas.clientHeight/2-9)+'px';el.title=r.title+' ('+(m.distanceKm==null?'distance unavailable':m.distanceKm+' km')+')';el.addEventListener('click',function(){list.querySelector('article:nth-child('+(state.matches.indexOf(m)+1)+')').scrollIntoView({block:'nearest'});});canvas.appendChild(el);});
   }
   function search(){var p=new URLSearchParams();if(val('exploreQ'))p.set('q',val('exploreQ'));if(val('exploreCategory'))p.set('category',val('exploreCategory'));if(val('exploreLat')&&val('exploreLon')){p.set('lat',val('exploreLat'));p.set('lon',val('exploreLon'));p.set('radius_km',val('exploreRadius'));state.lat=Number(val('exploreLat'));state.lon=Number(val('exploreLon'));}if(val('exploreBudget'))p.set('max_budget_bdt_poisha',String(Number(val('exploreBudget'))*100));fetch('/api/explore?'+p.toString()).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error&&d.error.message||'Search failed');return d;});}).then(render).catch(function(e){document.getElementById('explorerResults').textContent=e.message;});}
@@ -423,7 +434,7 @@ if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded
 function pageShell(title, mainHtml, extraHead) {
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     + '<title>' + title + ' — ResourceBridge</title>\n<meta name="description" content="ResourceBridge: community sharing of equipment, venues and skills with checked bookings and explainable matching.">\n'
-    + '<link rel="stylesheet" href="/assets/styles.css?v=20261231-5">\n<script src="/assets/app.js?v=20261231-5" defer></script>\n' + (extraHead || '')
+    + '<link rel="stylesheet" href="/assets/styles.css?v=20261231-5">\n<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">\n<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>\n<script src="/assets/app.js?v=20261231-6" defer></script>\n' + (extraHead || '')
     + '</head>\n<body>\n<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>\n'
     + '<header class="site"><div class="bar"><a class="logo" href="/">ResourceBridge</a>'
     + '<nav class="main" aria-label="Main"><a href="/#directory" data-i18n="browse">Browse resources</a><a href="/app" data-i18n="app">Open workspace</a><a href="/docs" data-i18n="docs">Documentation</a>'
