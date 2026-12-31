@@ -134,7 +134,7 @@ function publicResource(row) {
 }
 async function withGeo(env, row) {
   if (!row) return row;
-  const geo = await dbFirst(env, 'SELECT rl.latitude, rl.longitude, o.name AS institution_name, o.org_type AS institution_type FROM resource_locations rl LEFT JOIN resource_institutions ri ON ri.resource_id = rl.resource_id LEFT JOIN organizations o ON o.id = ri.organization_id WHERE rl.resource_id = ?', row.id);
+  const geo = await dbFirst(env, 'SELECT COALESCE(rl.latitude, ol.latitude) AS latitude, COALESCE(rl.longitude, ol.longitude) AS longitude, o.name AS institution_name, o.org_type AS institution_type FROM resources r LEFT JOIN resource_locations rl ON rl.resource_id = r.id LEFT JOIN resource_institutions ri ON ri.resource_id = r.id LEFT JOIN organizations o ON o.id = ri.organization_id LEFT JOIN organization_locations ol ON ol.organization_id = o.id WHERE r.id = ?', row.id);
   return publicResource(Object.assign({}, row, geo || {}));
 }
 function publicProposal(row) {
