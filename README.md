@@ -32,8 +32,9 @@ npm test        # node --test tests/*.test.mjs — 38/38 pass (verified)
 npm run check   # node --check on the three Worker sources
 ```
 
-Playwright E2E and live smoke checks are **ongoing**; no results are claimed
-for them yet.
+Playwright E2E and live smoke checks completed successfully. Playwright: **28/28 pass**. Live smoke: **66/66 pass**, with its synthetic test listing left paused.
+
+BridgeAI and Resource Map architecture, security, model disclosure and limitations are documented in [AI_DISCLOSURE.md](AI_DISCLOSURE.md). BridgeAI is disabled safely unless a server-side OpenRouter key is configured.
 
 ## Deploy (already deployed; repeat only to redeploy)
 
@@ -108,8 +109,7 @@ exercises.
 - **OpenCode CLI 2.4.1**, exact model IDs used with it:
   - `opencode/muse-ember-1.1-free` (Muse Ember 1.1 Free) — shipped Worker,
     unit tests, these docs, demo script and smoke work.
-  - `opencode/flint-v1.1-free` — Playwright (E2E) work; ongoing, no
-    pass/fail results claimed yet.
+  - `opencode/flint-v1.1-free` — Playwright E2E work, 28/28 pass; live smoke 66/66 pass.
   - `opencode/crux-alpha-free` — explored an alternate Next.js draft that
     was **discarded unused**: no contribution to the shipped `edge/` app.
 - **Synthetic data only.** All users, listings, bookings, proposals and
@@ -121,7 +121,7 @@ exercises.
 ## Known limitations (summary — details in live `/docs` §7)
 
 Demo-grade auth (no email verification, reset or MFA); no payments,
-messaging, maps, notifications or identity verification; human moderation
+messaging, notifications or identity verification; human moderation
 required; heuristic (not ML) matching; UTC dates; seeded availability ends
 2027-12-31; free-tier ceilings.
 

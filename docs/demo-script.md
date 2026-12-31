@@ -60,7 +60,7 @@ the 3:00 cap; end credits ≤00:10 of the last segment if needed — never excee
 1. The live build is already deployed/verified (see `TASKS.md`); record this
    same build. Public watch link, no access request; EN narration
    (this script) or captions; keep synthetic-data + estimate labels visible.
-   Playwright E2E/live-smoke results are still ongoing — do not claim any.
+   Playwright E2E passed 28/28 and live smoke passed 66/66 against the deployed build.
 2. Team Leader inserts the verified video URL into the portal at final
    handoff (no URL invented in `SUBMISSION.md`); final SHA via
    `git rev-parse HEAD` after final push (never hardcode it in advance).

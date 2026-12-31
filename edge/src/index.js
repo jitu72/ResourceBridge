@@ -18,6 +18,8 @@
 
 import { HOME_HTML, APP_HTML, DOCS_HTML, APP_JS, STYLES_CSS } from './pages.js';
 import { rankMatches, peakConcurrentQuantity, estimateBDT, startedDays } from './matching.js';
+import { parseGeo, applyGeography } from './geo.js';
+import { extractRequirements } from './bridge-ai.js';
 
 const SESSION_DAYS = 7;
 const PBKDF2_ITERATIONS = 100000;
@@ -130,6 +132,11 @@ function publicResource(row) {
     market_rate_per_day_bdt_poisha: row.market_rate_per_day_poisha,
   });
 }
+async function withGeo(env, row) {
+  if (!row) return row;
+  const geo = await dbFirst(env, 'SELECT rl.latitude, rl.longitude, o.name AS institution_name, o.org_type AS institution_type FROM resource_locations rl LEFT JOIN resource_institutions ri ON ri.resource_id = rl.resource_id LEFT JOIN organizations o ON o.id = ri.organization_id WHERE rl.resource_id = ?', row.id);
+  return publicResource(Object.assign({}, row, geo || {}));
+}
 function publicProposal(row) {
   if (!row) return row;
   return Object.assign({}, row, {
@@ -200,7 +207,7 @@ function htmlResponse(html) {
     status: 200,
     headers: Object.assign({
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     }, SECURITY_HEADERS),
   });
 }
@@ -364,7 +371,7 @@ async function listResources(req, env, session, url) {
 
   const totalRow = await dbFirst(env, 'SELECT COUNT(*) AS c FROM resources' + where, ...params);
   const rows = await dbAll(env, 'SELECT * FROM resources' + where + order + ' LIMIT ? OFFSET ?', ...params, limit, offset);
-  return jsonResponse({ resources: rows.map(publicResource), total: Number((totalRow && totalRow.c) || 0), limit: limit, offset: offset });
+  return jsonResponse({ resources: await Promise.all(rows.map((r) => withGeo(env, r))), total: Number((totalRow && totalRow.c) || 0), limit: limit, offset: offset });
 }
 
 async function getResourceRow(env, id) {
@@ -814,15 +821,38 @@ async function matchesHandler(env, url) {
   for (const resource of resources) {
     // Actual remaining availability at PEAK concurrency in the window.
     const approvedBookings = (startIso && endIso) ? await approvedBookingsInWindow(env, resource.id, startIso, endIso, null) : [];
-    rows.push({ resource: publicResource(resource), approvedBookings: approvedBookings });
+    rows.push({ resource: await withGeo(env, resource), approvedBookings: approvedBookings });
   }
+  let ranked = rankMatches(rows, criteria);
+  const geo = parseGeo(url.searchParams);
+  ranked = applyGeography(ranked, geo);
   return jsonResponse({
     criteria: criteria,
     organization: organization,
     savingsIsEstimate: true,
     savingsNote: 'estimatedSavingsBdtPoisha compares the listed BDT price with the provider-declared/demo typical market rate for the same period. It is an estimate for planning only, never a billing figure.',
-    matches: rankMatches(rows, criteria),
+    matches: ranked,
   });
+}
+
+const bridgeRate = new Map();
+async function bridgeAiHandler(req, env, session) {
+  requireSession(session);
+  const now = Date.now(); const prior = bridgeRate.get(session.user.id) || [];
+  const recent = prior.filter((t) => now - t < 60000);
+  if (recent.length >= 10) fail(429, 'rate_limited', 'BridgeAI request limit reached.');
+  recent.push(now); bridgeRate.set(session.user.id, recent);
+  const body = await parseJsonBody(req);
+  const query = reqString(body, 'query', 1000);
+  const ai = await extractRequirements(env, query);
+  const p = new URLSearchParams();
+  for (const key of ['q','category','location','start_at','ends_at','quantity','max_budget_bdt_poisha','objectives']) if (ai.requirements[key] !== undefined) p.set(key, String(ai.requirements[key]));
+  if (body.lat !== undefined) p.set('lat', String(body.lat));
+  if (body.lon !== undefined) p.set('lon', String(body.lon));
+  if (body.radius_km !== undefined) p.set('radius_km', String(body.radius_km));
+  const result = await matchesHandler(env, new URL('https://resourcebridge.local/api/matches?' + p.toString()));
+  const data = await result.json();
+  return jsonResponse(Object.assign(data, { aiStatus: ai.aiStatus, requirements: ai.requirements }));
 }
 
 async function dashboardHandler(env, session) {
@@ -1125,6 +1155,8 @@ async function handleApi(req, env, url) {
   if (method === 'POST' && path === '/api/resources') return createResource(req, env, session);
 
   if (method === 'GET' && path === '/api/matches') return matchesHandler(env, url);
+  if (method === 'POST' && path === '/api/bridge-ai') return bridgeAiHandler(req, env, session);
+  if (method === 'GET' && path === '/api/explore') return matchesHandler(env, url);
 
   if (method === 'GET' && path === '/api/bookings') return listBookings(env, session, url);
   if (method === 'POST' && path === '/api/bookings') return createBooking(req, env, session);

@@ -104,7 +104,7 @@ After login at `/app`, the workspace includes **panels for organisations**
 (resource picker; per-day UTC remaining = total − peak booked; API ≤62 days),
 **utilisation** (API ≤366 days; % + labelled estimated savings), matching,
 directory, booking, proposals, provider listings, moderation and admin users.
-API: `GET /api/health`; `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`;
+BridgeAI is an authenticated optional `POST /api/bridge-ai` requirement extractor with deterministic fallback. `GET /api/explore` adds Haversine filtering and synthetic coordinates for the Resource Map. API: `GET /api/health`; `POST /api/auth/{register,login,logout}`, `GET /api/auth/me`;
 `GET|POST /api/resources`, `GET|PATCH|DELETE /api/resources/:id`,
 `GET /api/resources/:id/availability`; `GET /api/matches` (incl.
 `organization_id`, `objectives`, `max_budget_bdt_poisha`);
@@ -119,11 +119,10 @@ API: `GET /api/health`; `POST /api/auth/{register,login,logout}`, `GET /api/auth
 passes. Coverage: logins/RBAC, 401/403/429, registration, public search,
 listing lifecycle, booking overlap on create+approve (incl. concurrent rival
 approvals), proposals, dashboards, matching scores/exclusions, orgs,
-calendar, utilisation, pages/assets/404/health. Playwright E2E and live
-smoke are **ongoing — no results claimed yet**.
+calendar, utilisation, pages/assets/404/health. Playwright E2E and live smoke completed successfully. Playwright: **28/28 pass**. Live smoke: **66/66 pass**, with its synthetic test listing left paused.
 
 Limitations: demo-grade auth (no verification/reset/MFA); no payments,
-messaging, maps, notifications or identity verification (handover off-app;
+messaging, notifications or identity verification. Resource Map uses synthetic coordinates and straight-line distance (handover off-app);
 human moderation, text-only listings); heuristic not ML matching; UTC dates;
 login-attempt rows never auto-pruned; free-tier ceilings; seeded windows end
 2027-12-31; organisations single-owner.

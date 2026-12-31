@@ -28,7 +28,7 @@ repo must be the **exact same version**. Final commit pushed on/before
   lifecycle (`pending→active/paused/suspended`); role-based access throughout;
   documentation at `/docs`.
 - **Known limitations:** demo-grade auth (no email verification/reset/MFA);
-  no payments/messaging/maps/notifications/identity verification; human
+  no payments/messaging/notifications/identity verification; human
   moderation; heuristic (not ML) matching; UTC dates; seeded availability
   ends 2027-12-31. Details: live `/docs` §7 and `PROJECT_CONTEXT.md`.
 
@@ -75,8 +75,7 @@ into the portal then — no URL is invented here.
   Final commit ID: enter the output of `git rev-parse HEAD` obtained **after**
   the final push (handoff step — a SHA cannot be hardcoded inside its own commit).
 - **Run/test:** Node ≥22 (verified v22.23.4); `cd edge && npm test` →
-  **38/38 pass**; `npm run check` passes. Playwright E2E and live smoke are
-  ongoing — no results claimed for them yet.
+  **46/46 pass**; `npm run check` passes. Playwright E2E **28/28 pass** and live smoke **66/66 pass**. The smoke listing was left paused.
 - **Deploy:** Wrangler **4.177.0** via `npx` (tool only, not a runtime
   dependency): `wrangler d1 execute … schema.sql`, `… seed.sql`,
   `wrangler deploy`. D1 seeded in APAC; `/api/health` verified `db: true`.
@@ -106,8 +105,7 @@ Human team: supplied the team brief/requirements (the only specific human
 contribution documented here); the human Team Leader owns this portal
 submission. Codex GPT-6: orchestration/deployment. OpenCode CLI 2.4.1 —
 `opencode/muse-ember-1.1-free`: shipped Worker, unit tests, docs, demo
-script and smoke work; `opencode/flint-v1.1-free`: Playwright work (ongoing,
-no results claimed); `opencode/crux-alpha-free`: discarded Next.js draft,
+script and smoke work; `opencode/flint-v1.1-free`: Playwright work, 28/28 pass; live smoke 66/66 pass; `opencode/crux-alpha-free`: discarded Next.js draft,
 no contribution to the shipped app. All data synthetic; costs/savings are
 labelled estimates. No real credentials committed (demo accounts above are
 the required judge test accounts). Cloudflare Workers + D1 supply hosting,

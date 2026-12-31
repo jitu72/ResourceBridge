@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS resource_locations (
+  resource_id INTEGER PRIMARY KEY REFERENCES resources(id) ON DELETE CASCADE,
+  latitude REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+  longitude REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180)
+);
+CREATE TABLE IF NOT EXISTS organization_locations (
+  organization_id INTEGER PRIMARY KEY REFERENCES organizations(id) ON DELETE CASCADE,
+  latitude REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+  longitude REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180)
+);
+CREATE TABLE IF NOT EXISTS resource_institutions (
+  resource_id INTEGER PRIMARY KEY REFERENCES resources(id) ON DELETE CASCADE,
+  organization_id INTEGER REFERENCES organizations(id) ON DELETE SET NULL
+);
+INSERT OR IGNORE INTO resource_locations VALUES
+(1,23.8103,90.4125),(2,23.8103,90.4125),(3,23.8103,90.4125),(4,22.3569,91.7832),(5,23.8103,90.4125),(6,24.8949,91.8687),(7,23.8103,90.4125),(8,22.8456,89.5403),(9,24.3745,88.6042);
+INSERT OR IGNORE INTO organization_locations VALUES (1,23.8103,90.4125),(2,24.8949,91.8687),(3,22.3569,91.7832);
+INSERT OR IGNORE INTO resource_institutions VALUES (1,1),(2,1),(3,2),(4,3),(5,1),(6,2),(7,1),(8,3),(9,3);

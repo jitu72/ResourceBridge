@@ -45,3 +45,7 @@ INSERT OR IGNORE INTO organizations (id, owner_id, name, org_type, district, des
 (1,5,'Dhaka Community Learning Centre','community_centre','Dhaka','Free weekend classes for school students in Mirpur, Dhaka.','classroom projector training workshop students',5000000),
 (2,6,'Sylhet Youth Coding Club','youth_club','Sylhet','Saturday coding circles for college students in Sylhet.','coding mentor programming workshop students',2000000),
 (3,5,'Chattogram School Science Club','school','Chattogram','Hands-on science demonstrations for school students.','science school experiment classroom kit',3000000);
+INSERT OR IGNORE INTO resource_locations VALUES
+(1,23.8103,90.4125),(2,23.8103,90.4125),(3,23.8103,90.4125),(4,22.3569,91.7832),(5,23.8103,90.4125),(6,24.8949,91.8687),(7,23.8103,90.4125),(8,22.8456,89.5403),(9,24.3745,88.6042);
+INSERT OR IGNORE INTO organization_locations VALUES (1,23.8103,90.4125),(2,24.8949,91.8687),(3,22.3569,91.7832);
+INSERT OR IGNORE INTO resource_institutions VALUES (1,1),(2,1),(3,2),(4,3),(5,1),(6,2),(7,1),(8,3),(9,3);

@@ -21,8 +21,7 @@ This pass made no Git operations, deployments or uploads.
 
 ## Ongoing (results not yet claimed)
 
-- [ ] Playwright E2E work (`opencode/flint-v1.1-free`) and live smoke checks —
-  record outcomes honestly when finished; do not claim results in advance.
+- [x] Playwright E2E and live smoke checks completed successfully. Playwright: 28/28 pass. Live smoke: 66/66 pass, with its synthetic test listing left paused.
 
 ## External handoff — Team Leader (before 18:00 Dhaka)
 

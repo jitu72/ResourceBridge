@@ -62,6 +62,9 @@ CREATE INDEX IF NOT EXISTS idx_resources_status ON resources(status);
 CREATE INDEX IF NOT EXISTS idx_resources_provider ON resources(provider_id);
 CREATE INDEX IF NOT EXISTS idx_resources_category ON resources(category);
 CREATE INDEX IF NOT EXISTS idx_resources_location ON resources(location);
+CREATE TABLE IF NOT EXISTS resource_locations (resource_id INTEGER PRIMARY KEY REFERENCES resources(id) ON DELETE CASCADE, latitude REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90), longitude REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180));
+CREATE TABLE IF NOT EXISTS organization_locations (organization_id INTEGER PRIMARY KEY REFERENCES organizations(id) ON DELETE CASCADE, latitude REAL NOT NULL CHECK (latitude BETWEEN -90 AND 90), longitude REAL NOT NULL CHECK (longitude BETWEEN -180 AND 180));
+CREATE TABLE IF NOT EXISTS resource_institutions (resource_id INTEGER PRIMARY KEY REFERENCES resources(id) ON DELETE CASCADE, organization_id INTEGER REFERENCES organizations(id) ON DELETE SET NULL);
 
 CREATE TABLE IF NOT EXISTS bookings (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
