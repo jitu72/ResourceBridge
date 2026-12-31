@@ -1,0 +1,23 @@
+{
+  "name": "resourcebridge-edge-quality",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lint, type and production-build (dry-run) verification for the ResourceBridge vanilla-JS Worker. Dev-only tooling; not shipped.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node scripts/build.mjs",
+    "check": "npm run lint && npm run typecheck && npm run build"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261229.1",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}

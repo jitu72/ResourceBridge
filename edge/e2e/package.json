@@ -1,0 +1,13 @@
+{
+  "name": "resourcebridge-edge-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright end-to-end suite for the ResourceBridge edge Worker (Wrangler local D1).",
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0"
+  }
+}
